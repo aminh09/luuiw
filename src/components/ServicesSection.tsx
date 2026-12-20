@@ -3,6 +3,7 @@ import { serviceGroups, services } from '../config/services'
 import type { Service } from '../types'
 import { Icon } from './Icon'
 import { SectionHeading } from './SectionHeading'
+import { siteHref } from '../lib/siteRoutes'
 
 interface ServicesSectionProps {
   onOpenDetails: (service: Service) => void
@@ -45,19 +46,17 @@ export function ServicesSection({
     <section className="section services-section" id="dich-vu">
       <div className="container">
         <SectionHeading
-          badge="13 dịch vụ tiêu chuẩn"
-          description="Mỗi yêu cầu được xem xét riêng. Phạm vi, thời gian và chi phí chỉ được chốt sau khi Luuiw đã đọc đủ thông tin."
-          eyebrow="Danh mục Dịch vụ"
-          title="Chọn đúng hỗ trợ bạn đang cần"
+          description="Xem nội dung bàn giao, tài liệu cần chuẩn bị và thời gian dự kiến của từng dịch vụ."
+          eyebrow="Dịch vụ"
+          title="Bạn cần hỗ trợ phần nào?"
         />
 
         {/* Category Pills Bar (Quick 1-click filter) */}
-        <div aria-label="Bộ lọc danh mục nhanh" className="category-pills-bar" role="tablist">
+        <div aria-label="Lọc theo nhóm dịch vụ" className="category-pills-bar" role="group">
           <button
-            aria-selected={group === 'Tất cả'}
+            aria-pressed={group === 'Tất cả'}
             className={`category-pill ${group === 'Tất cả' ? 'is-active' : ''}`}
             onClick={() => setGroup('Tất cả')}
-            role="tab"
             type="button"
           >
             <span>Tất cả</span>
@@ -67,11 +66,10 @@ export function ServicesSection({
             const count = services.filter((s) => s.group === g).length
             return (
               <button
-                aria-selected={group === g}
+                aria-pressed={group === g}
                 className={`category-pill ${group === g ? 'is-active' : ''}`}
                 key={g}
                 onClick={() => setGroup(g)}
-                role="tab"
                 type="button"
               >
                 <span>{g}</span>
@@ -87,7 +85,7 @@ export function ServicesSection({
             <Icon name="search" size={19} />
             <input
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Tìm theo tên dịch vụ, môn học, kỹ năng (ví dụ: Tiểu luận, SQL, Slide, UML, Python)..."
+              placeholder="Tìm dịch vụ, ví dụ: báo cáo, SQL, slide"
               type="search"
               value={query}
             />
@@ -124,7 +122,7 @@ export function ServicesSection({
                   </span>
                   <span className="service-group">{service.group}</span>
                 </div>
-                <h3>{service.name}</h3>
+                <h3><a className="service-title-link" href={siteHref('dich-vu/' + service.id + '/')}>{service.name}</a></h3>
                 <p>{service.summary}</p>
                 <div className="service-time">
                   <Icon name="clock" size={16} />

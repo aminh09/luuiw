@@ -70,6 +70,10 @@ export function PolicyView({ type }: PolicyViewProps) {
               </p>
             </section>
             <section>
+              <h2>Kiểm tra tương đồng tài liệu</h2>
+              <p>Khi dịch vụ mở nhận đơn, payOS xử lý giao dịch và Copyleaks nhận văn bản sau khi bạn đồng ý gửi. Luuiw giữ mã giao dịch, trạng thái và kết quả tóm tắt trong 30 ngày. Hãy giữ liên kết báo cáo riêng vì người có liên kết có thể mở lại kết quả trong thời gian này.</p>
+            </section>
+            <section>
               <h2>Yêu cầu chỉnh sửa hoặc xóa</h2>
               <p>
                 Bạn có thể liên hệ qua email{' '}

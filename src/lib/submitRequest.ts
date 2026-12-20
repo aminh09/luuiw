@@ -38,12 +38,23 @@ function isAllowedAppsScriptOrigin(origin: string): boolean {
   }
 }
 
+export function isAppsScriptEndpoint(endpoint: string): boolean {
+  try {
+    const url = new URL(endpoint)
+    return url.origin === 'https://script.google.com' &&
+      !url.username && !url.password &&
+      /^\/(?:a\/[^/]+\/)?macros\/(?:[^/]+\/)?s\/[\w-]+\/exec\/?$/.test(url.pathname)
+  } catch {
+    return false
+  }
+}
+
 export function submitRequest(
   endpoint: string,
   data: RequestFormData,
   timeoutMs = 25_000,
 ): Promise<SubmitResult> {
-  if (!endpoint || !/^https:\/\//i.test(endpoint)) {
+  if (!isAppsScriptEndpoint(endpoint)) {
     return Promise.reject(new SubmissionError('Endpoint nhận yêu cầu chưa hợp lệ.'))
   }
 
@@ -104,13 +115,16 @@ export function submitRequest(
         return
       }
 
-      if (message.ok && message.requestId) {
-        finish(() => resolve({ requestId: message.requestId! }))
+      const requestId = message.requestId
+      if (message.ok === true && typeof requestId === 'string' && requestId.trim()) {
+        finish(() => resolve({ requestId }))
       } else {
         finish(() =>
           reject(
             new SubmissionError(
-              message.message || 'Hệ thống chưa thể tiếp nhận yêu cầu.',
+              typeof message.message === 'string' && message.message
+                ? message.message
+                : 'Hệ thống chưa thể tiếp nhận yêu cầu.',
             ),
           ),
         )
@@ -129,6 +143,10 @@ export function submitRequest(
 
     window.addEventListener('message', onMessage)
     document.body.append(iframe, form)
-    form.submit()
+    try {
+      form.submit()
+    } catch {
+      finish(() => reject(new SubmissionError('Trình duyệt chưa gửi được yêu cầu.')))
+    }
   })
 }

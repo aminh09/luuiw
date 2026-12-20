@@ -2,6 +2,7 @@ import {
   emptyRequestForm,
   getTodayLocal,
   isValidHttpUrl,
+  resolvePreferredContact,
   validateRequestForm,
   type RequestFormData,
 } from './formValidation'
@@ -56,6 +57,17 @@ describe('validateRequestForm', () => {
 
     expect(validateRequestForm(data).email).toBeUndefined()
     expect(validateRequestForm(data).phone).toBeUndefined()
+  })
+
+  it('chọn email hoặc điện thoại khi khách để kênh liên hệ tự động', () => {
+    expect(resolvePreferredContact(validData())).toBe('Email')
+    expect(resolvePreferredContact({ ...validData(), email: '', phone: '0986876541' })).toBe('Điện thoại')
+  })
+
+  it('yêu cầu số điện thoại khi khách muốn được liên hệ qua Zalo', () => {
+    const data = { ...validData(), preferredContact: 'Zalo' }
+    expect(validateRequestForm(data).phone).toBeDefined()
+    expect(validateRequestForm({ ...data, phone: '0986876541' }).phone).toBeUndefined()
   })
 })
 

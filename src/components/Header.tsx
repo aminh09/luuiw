@@ -1,20 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Icon } from './Icon'
+import { siteHref } from '../lib/siteRoutes'
 
-interface HeaderProps {
-  activePageIndex?: 'index1' | 'index2'
-  onSelectPage?: (page: 'index1' | 'index2') => void
-}
-
-const navItemsIndex1 = [
-  { label: 'Dịch vụ', href: '#dich-vu' },
-  { label: 'Sản phẩm mẫu', href: '#san-pham' },
-  { label: 'Quy trình', href: '#quy-trinh' },
-  { label: 'Câu hỏi thường gặp', href: '#faq' },
-  { label: 'Liên hệ', href: '#lien-he' },
+const navItems = [
+  { label: 'Dịch vụ', href: '#dich-vu', matches: (route: string) => route.startsWith('#/dich-vu/') },
+  { label: 'Bài mẫu', href: 'bai-mau/', matches: (route: string) => route.startsWith('#/bai-mau') || route === '#san-pham' },
+  { label: 'Công cụ học tập', href: 'cong-cu/', matches: (route: string) => route.startsWith('#/cong-cu') || ['#cong-cu', '#gpa', '#dao-van'].includes(route) },
+  { label: 'Liên hệ', href: '#lien-he', matches: () => false },
 ]
 
-export function Header({ activePageIndex = 'index1', onSelectPage }: HeaderProps) {
+export function Header({ route }: { route: string }) {
   const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
@@ -25,149 +20,26 @@ export function Header({ activePageIndex = 'index1', onSelectPage }: HeaderProps
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [])
 
-  const handlePageSwitch = (page: 'index1' | 'index2', hash: string) => {
-    onSelectPage?.(page)
-    window.location.hash = hash
-    setMenuOpen(false)
-  }
-
   return (
     <header className="site-header">
       <div className="container header-inner">
-        {/* Brand */}
-        <a
-          aria-label="Luuiw — về đầu trang"
-          className="brand"
-          href="#top"
-          onClick={() => handlePageSwitch('index1', '#top')}
-        >
-          <span aria-hidden="true" className="brand-mark">
-            L
-          </span>
-          <span className="brand-text">
-            <strong>Luuiw</strong>
-            <small className="brand-tag">Student Lab</small>
-          </span>
+        <a aria-label="Luuiw — về đầu trang" className="brand" href={siteHref('#top')} onClick={() => setMenuOpen(false)}>
+          <span aria-hidden="true" className="brand-mark">L<span>.</span></span>
+          <span className="brand-text"><strong>luuiw</strong><small>STUDENT LAB</small></span>
         </a>
-
-        {/* Center Navigation Links (Desktop) */}
-        <nav
-          aria-label="Điều hướng chính"
-          className={`primary-nav ${menuOpen ? 'is-open' : ''}`}
-          id="primary-navigation"
-        >
-          {/* Mobile view switchers */}
-          <div className="mobile-view-nav">
-            <button
-              className={`mobile-view-btn ${activePageIndex === 'index1' ? 'is-active' : ''}`}
-              onClick={() => handlePageSwitch('index1', '#dich-vu')}
-              type="button"
-            >
-              Khám phá dịch vụ
-            </button>
-            <button
-              className={`mobile-view-btn ${activePageIndex === 'index2' ? 'is-active' : ''}`}
-              onClick={() => handlePageSwitch('index2', '#gui-yeu-cau')}
-              type="button"
-            >
-              Yêu cầu & Công cụ học tập
-            </button>
-          </div>
-
+        <nav aria-label="Điều hướng chính" className={menuOpen ? 'primary-nav is-open' : 'primary-nav'} id="primary-navigation">
           <ul>
-            {navItemsIndex1.map((item) => (
-              <li key={item.href}>
-                <a
-                  href={item.href}
-                  onClick={() => {
-                    handlePageSwitch('index1', item.href)
-                    setMenuOpen(false)
-                  }}
-                >
-                  {item.label}
-                </a>
-              </li>
+            {navItems.map(({ label, href, matches }) => (
+              <li key={href}><a aria-current={route === href || matches(route) ? 'location' : undefined} href={siteHref(href)} onClick={() => setMenuOpen(false)}>{label}</a></li>
             ))}
-            <li>
-              <a
-                className={activePageIndex === 'index2' && typeof window !== 'undefined' && window.location.hash === '#dao-van' ? 'nav-item-active' : ''}
-                href="#dao-van"
-                onClick={() => {
-                  handlePageSwitch('index2', '#dao-van')
-                  setMenuOpen(false)
-                }}
-              >
-                Rà soát văn bản
-              </a>
-            </li>
-            <li>
-              <a
-                className={activePageIndex === 'index2' && typeof window !== 'undefined' && (window.location.hash === '#cong-cu' || window.location.hash === '#gpa') ? 'nav-item-active' : ''}
-                href="#cong-cu"
-                onClick={() => {
-                  handlePageSwitch('index2', '#cong-cu')
-                  setMenuOpen(false)
-                }}
-              >
-                Công cụ học tập
-              </a>
-            </li>
           </ul>
-
-          <a
-            className="button button--primary header-cta mobile-cta-only"
-            href="#gui-yeu-cau"
-            onClick={() => handlePageSwitch('index2', '#gui-yeu-cau')}
-          >
-            Gửi yêu cầu
-          </a>
         </nav>
-
-        {/* Header Right Area: Switcher + CTA (Desktop) */}
-        <div className="header-right-area">
-          <div aria-label="Chuyển chế độ xem chính" className="header-view-switch" role="tablist">
-            <button
-              aria-selected={activePageIndex === 'index1'}
-              className={`view-switch-btn ${activePageIndex === 'index1' ? 'is-active' : ''}`}
-              onClick={() => handlePageSwitch('index1', '#dich-vu')}
-              role="tab"
-              title="Chế độ xem tổng quan dịch vụ"
-              type="button"
-            >
-              <Icon name="sparkle" size={15} />
-              <span>Khám phá</span>
-            </button>
-            <button
-              aria-selected={activePageIndex === 'index2'}
-              className={`view-switch-btn ${activePageIndex === 'index2' ? 'is-active' : ''}`}
-              onClick={() => handlePageSwitch('index2', '#gui-yeu-cau')}
-              role="tab"
-              title="Gửi bài và bộ tiện ích sinh viên"
-              type="button"
-            >
-              <Icon name="zap" size={15} />
-              <span>Yêu cầu & Tool</span>
-              <span className="switch-pill-badge">Mới</span>
-            </button>
-          </div>
-
-          <a
-            className="button button--primary header-cta desktop-cta-only"
-            href="#gui-yeu-cau"
-            onClick={() => handlePageSwitch('index2', '#gui-yeu-cau')}
-          >
-            Gửi yêu cầu
+        <div className="header-actions">
+          <a className="button button--primary header-cta" href={siteHref('#gui-yeu-cau')} onClick={() => setMenuOpen(false)}>
+            Đăng ký dịch vụ <Icon name="arrow-right" size={18} />
           </a>
-
-          <button
-            aria-controls="primary-navigation"
-            aria-expanded={menuOpen}
-            aria-label={menuOpen ? 'Đóng menu' : 'Mở menu'}
-            className="menu-toggle"
-            onClick={() => setMenuOpen((current) => !current)}
-            type="button"
-          >
-            <Icon name={menuOpen ? 'close' : 'menu'} size={22} />
+          <button aria-controls="primary-navigation" aria-expanded={menuOpen} aria-label={menuOpen ? 'Đóng menu' : 'Mở menu'} className="menu-toggle" onClick={() => setMenuOpen((current) => !current)} type="button">
+            <Icon name={menuOpen ? 'close' : 'menu'} size={23} />
           </button>
         </div>
       </div>

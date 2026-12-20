@@ -1,10 +1,13 @@
 import { useId, useMemo, useState } from 'react'
 import { services } from '../config/services'
+import { studyTools, type StudyToolTab } from '../config/studyTools'
+import { citationUrl, formatCitation, type CitationFormat, type SourceType } from '../lib/citations'
+import { siteHref } from '../lib/siteRoutes'
 import type { Service } from '../types'
 import { Icon } from './Icon'
-import { SectionHeading } from './SectionHeading'
 
 interface StudentToolkitProps {
+  initialTab?: StudyToolTab
   onApplyServiceEstimator?: (service: Service, budget: string, deadlineDays: number) => void
 }
 
@@ -18,6 +21,7 @@ interface CourseItem {
 
 interface FlaggedSentence {
   id: string
+  offset: number
   original: string
   risk: 'high' | 'medium' | 'low'
   reason: string
@@ -107,10 +111,11 @@ const CLICHE_PATTERNS: Array<{
 ]
 
 const STATS_REGEX = /\d+(?:[.,]\d+)?\s*(?:%|phần trăm|triệu|tỷ|nghìn|ngàn|usd|vnd|đồng)(?=$|[\s,.;:!?])/i
-const CITATION_REGEX = /(\([A-ZÀ-Ỹa-zà-ỹ\s]+,?\s*\d{4}\)|\[\d+\]|theo\s+[A-ZÀ-Ỹa-zà-ỹ]+)/i
+const CITATION_REGEX = /\([^()\n]{2,80}[,\s]\s*(?:19|20)\d{2}[a-z]?\)|\[\d+\]|https?:\/\/\S+/i
 
-export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps) {
-  const [activeTab, setActiveTab] = useState<'plagiarism' | 'gpa' | 'citation' | 'speech' | 'estimator'>('plagiarism')
+export function StudentToolkit({ initialTab = 'plagiarism', onApplyServiceEstimator }: StudentToolkitProps) {
+  const [activeTab, setActiveTab] = useState<StudyToolTab>(initialTab)
+  const activeTool = studyTools.find(({ tab }) => tab === activeTab)
   const baseId = useId()
 
   // ==================== TOOL 1: LOCAL WRITING REVIEW ====================
@@ -126,14 +131,17 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
   const [copiedCleanText, setCopiedCleanText] = useState(false)
 
   const handleStartScan = () => {
-    const rawText = plagiarismText.trim()
-    if (!rawText) return
+    const rawText = plagiarismText
+    if (!rawText.trim()) return
 
     const words = rawText.split(/\s+/).filter(Boolean)
     const rawSentences = rawText.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.length >= 12)
     const flagged: FlaggedSentence[] = []
+    let nextOffset = 0
 
     rawSentences.forEach((sentence, index) => {
+      const offset = rawText.indexOf(sentence, nextOffset)
+      nextOffset = offset + sentence.length
       let matched = false
 
       // 1. Check academic clichés
@@ -142,6 +150,7 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
           flagged.push({
             id: `flag-cliche-${index}`,
             original: sentence,
+            offset,
             risk: rule.risk,
             reason: rule.reason,
             suggestionA: rule.suggestA(sentence),
@@ -157,6 +166,7 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
         flagged.push({
           id: `flag-stat-${index}`,
           original: sentence,
+          offset,
           risk: 'medium',
           reason: 'Câu chứa số liệu nhưng chưa thấy trích dẫn trong cùng câu. Cần kiểm tra nguồn và danh mục tài liệu tham khảo.',
           suggestionA: `${sentence} [Bổ sung nguồn dữ liệu có thể kiểm chứng.]`, 
@@ -170,6 +180,7 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
         flagged.push({
           id: `flag-long-${index}`,
           original: sentence,
+          offset,
           risk: 'medium',
           reason: 'Câu quá dài (> 40 từ), có thể khó đọc và cần cân nhắc tách ý; độ dài không chứng minh đạo văn.',
           suggestionA: `${sentence} [Cân nhắc tách câu thành hai ý độc lập.]`,
@@ -187,8 +198,9 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
     setSelectedFlag(flagged[0] ?? null)
   }
 
-  const handleApplyParaphrase = (original: string, replacement: string) => {
-    const updated = plagiarismText.replace(original, replacement)
+  const handleApplyParaphrase = (flag: FlaggedSentence, replacement: string) => {
+    const updated = plagiarismText.slice(0, flag.offset) + replacement +
+      plagiarismText.slice(flag.offset + flag.original.length)
     setPlagiarismText(updated)
 
     // The text changed; the previous findings are stale until the user rescans it.
@@ -217,7 +229,8 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
     let totalPoints10 = 0
     let allScores10Entered = true
     courses.forEach((c) => {
-      const credits = Number.isFinite(c.credits) ? Math.max(0, c.credits) : 0
+      const credits = Number.isInteger(c.credits) && c.credits >= 1 && c.credits <= 10 ? c.credits : 0
+      if (!credits) return
       const pts = GRADE_POINTS[c.gradeLetter] ?? 0
       totalCredits += credits
       totalPoints += pts * credits
@@ -236,8 +249,10 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
       : currentGpa >= 2.0 ? 'Trung bình (tham khảo)'
       : 'Dưới trung bình (tham khảo)'
 
+    const canForecast = totalCredits > 0 && targetGpa >= 0 && targetGpa <= 4 &&
+      Number.isInteger(remainingCredits) && remainingCredits >= 1 && remainingCredits <= 120
     const neededPoints = targetGpa * (totalCredits + remainingCredits) - totalPoints
-    const requiredGpa = remainingCredits > 0 ? neededPoints / remainingCredits : NaN
+    const requiredGpa = canForecast ? neededPoints / remainingCredits : NaN
 
     return {
       totalCredits,
@@ -277,36 +292,23 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
   }
 
   // ==================== TOOL 3: CITATION GENERATOR ====================
-  const [citeFormat, setCiteFormat] = useState<'apa' | 'ieee' | 'harvard'>('apa')
-  const [sourceType, setSourceType] = useState<'article' | 'book' | 'website'>('article')
+  const [citeFormat, setCiteFormat] = useState<CitationFormat>('apa')
+  const [sourceType, setSourceType] = useState<SourceType>('article')
   const [citeAuthor, setCiteAuthor] = useState('')
   const [citeYear, setCiteYear] = useState('')
   const [citeTitle, setCiteTitle] = useState('')
   const [citeContainer, setCiteContainer] = useState('')
   const [citeUrl, setCiteUrl] = useState('')
+  const [citeVolume, setCiteVolume] = useState('')
+  const [citeIssue, setCiteIssue] = useState('')
+  const [citePages, setCitePages] = useState('')
   const [copiedCitation, setCopiedCitation] = useState(false)
 
-  const formattedCitation = useMemo(() => {
-    const author = citeAuthor.trim()
-    const year = citeYear.trim()
-    const title = citeTitle.trim()
-    const container = citeContainer.trim()
-    const link = citeUrl.trim()
-    if (!author || !year || !title || !container) return ''
-
-    if (citeFormat === 'apa') {
-      if (sourceType === 'book') return `${author} (${year}). ${title}. ${container}.${link ? ` ${link}` : ''}`
-      return `${author} (${year}). ${title}. ${container}.${link ? ` ${link}` : ''}`
-    }
-    if (citeFormat === 'ieee') {
-      if (sourceType === 'book') {
-        return `${author}, ${title}. ${container}, ${year}.${link ? ` [Online]. Available: ${link}` : ''}`
-      }
-      return `${author}, "${title}," ${container}, ${year}.${link ? ` [Online]. Available: ${link}` : ''}`
-    }
-    if (sourceType === 'book') return `${author} (${year}) ${title}. ${container}.${link ? ` Available at: ${link}.` : ''}`
-    return `${author} (${year}) '${title}', ${container}.${link ? ` Available at: ${link}.` : ''}`
-  }, [citeAuthor, citeContainer, citeFormat, citeTitle, citeUrl, citeYear, sourceType])
+  const formattedCitation = formatCitation({
+    format: citeFormat, type: sourceType, author: citeAuthor, year: citeYear,
+    title: citeTitle, container: citeContainer, url: citeUrl, volume: citeVolume,
+    issue: citeIssue, pages: citePages,
+  })
 
   const copyCitation = async () => {
     try {
@@ -325,7 +327,7 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
     const chars = speechText.length
     const speechMinutes = words > 0 ? (words / 130).toFixed(1) : '0'
     const readingMinutes = words > 0 ? (words / 220).toFixed(1) : '0'
-    const suggestedSlides = words > 0 ? Math.max(3, Math.ceil(Number(speechMinutes) / 2)) : 0
+    const suggestedSlides = Math.ceil(words / 130 / 2)
     return { words, chars, speechMinutes, readingMinutes, suggestedSlides }
   }, [speechText])
 
@@ -383,12 +385,12 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
   return (
     <section className="section toolkit-section" id="cong-cu">
       <div className="container">
-        <SectionHeading
-          badge="Hệ thống 5 tiện ích sinh viên"
-          description="Rà soát cách viết và nguồn trích dẫn trên thiết bị, tính GPA, tạo bản nháp trích dẫn và dự toán tham khảo miễn phí."
-          eyebrow="Student Academic Toolkit"
-          title="Trung tâm Tiện ích Học tập Thông minh"
-        />
+        <div className="section-heading">
+          <p className="eyebrow"><span className="eyebrow-rule" /> Tiện ích miễn phí</p>
+          <h1>{initialTab === 'plagiarism' ? 'Công cụ học tập' : studyTools.find(({ tab }) => tab === initialTab)?.title}</h1>
+          <p>Rà soát cách viết, tính GPA, tạo trích dẫn, ước tính thời lượng thuyết trình và dự toán chi phí.</p>
+          <a className="back-link toolkit-similarity-link" href={siteHref('#/kiem-tra-tuong-dong')}>Kiểm tra tương đồng với nguồn trực tuyến <Icon name="arrow-right" size={18} /></a>
+        </div>
 
         {/* Tab switcher */}
         <div aria-label="Chọn công cụ học tập" className="toolkit-tabs" role="tablist">
@@ -401,7 +403,6 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
           >
             <Icon name="scan" size={19} />
             <span>Rà soát văn bản học thuật</span>
-            <span className="toolkit-new-tag">Mới</span>
           </button>
           <button
             aria-selected={activeTab === 'gpa'}
@@ -444,6 +445,7 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
             <span>Dự toán chi phí & Hạn nộp</span>
           </button>
         </div>
+        {activeTool && <a className="back-link toolkit-similarity-link" href={siteHref('cong-cu/' + activeTool.slug + '/')}>Mở riêng công cụ {activeTool.title.toLowerCase()} <Icon name="arrow-right" size={17} /></a>}
 
         {/* ==================== TAB 1: PLAGIARISM CHECKER ==================== */}
         {activeTab === 'plagiarism' && (
@@ -533,19 +535,21 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
 
                     <div className="findings-list">
                       {scanResult.flaggedSentences.map((flag) => (
-                        <div
+                        <button
+                          aria-pressed={selectedFlag?.id === flag.id}
                           className={`finding-item finding--${flag.risk} ${selectedFlag?.id === flag.id ? 'is-selected' : ''}`}
                           key={flag.id}
                           onClick={() => setSelectedFlag(flag)}
+                          type="button"
                         >
-                          <div className="finding-header-line">
+                          <span className="finding-header-line">
                             <span className="risk-indicator">
                               {flag.risk === 'high' ? 'Ưu tiên xem lại' : 'Cần rà soát'}
                             </span>
                             <span className="flag-reason-snippet">{flag.reason}</span>
-                          </div>
-                          <p className="finding-original-text">"{flag.original}"</p>
-                        </div>
+                          </span>
+                          <span className="finding-original-text">"{flag.original}"</span>
+                        </button>
                       ))}
                     </div>
                   </div>
@@ -584,7 +588,7 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
                             <p>{selectedFlag.suggestionA}</p>
                             <button
                               className="button button--small button--secondary"
-                              onClick={() => handleApplyParaphrase(selectedFlag.original, selectedFlag.suggestionA)}
+                              onClick={() => handleApplyParaphrase(selectedFlag, selectedFlag.suggestionA)}
                               type="button"
                             >
                               Chèn bản nháp vào văn bản
@@ -596,7 +600,7 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
                             <p>{selectedFlag.suggestionB}</p>
                             <button
                               className="button button--small button--secondary"
-                              onClick={() => handleApplyParaphrase(selectedFlag.original, selectedFlag.suggestionB)}
+                              onClick={() => handleApplyParaphrase(selectedFlag, selectedFlag.suggestionB)}
                               type="button"
                             >
                               Chèn bản nháp vào văn bản
@@ -698,7 +702,8 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
                   </button>
                 </div>
 
-                <div className="gpa-table-wrapper">
+                <p className="gpa-scroll-note" id={`${baseId}-gpa-scroll`}>Trên màn hình nhỏ, cuộn ngang trong bảng để nhập đủ các cột.</p>
+                <div aria-describedby={`${baseId}-gpa-scroll`} aria-label="Bảng điểm học phần" className="gpa-table-wrapper" role="region" tabIndex={0}>
                   <table className="gpa-table">
                     <thead>
                       <tr>
@@ -831,7 +836,7 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
                     <div className="gpa-meta-item">
                       <span>GPA cần đạt kỳ tới:</span>
                       <strong className={gpaStats.requiredGpa > 4 ? 'danger-tag' : 'highlight-tag'}>
-                        {!Number.isFinite(gpaStats.requiredGpa) ? 'Chưa có tín chỉ còn lại' : gpaStats.requiredGpa > 4 ? 'Vượt quá 4.0' : `${Math.max(0, gpaStats.requiredGpa).toFixed(2)} / 4.0`}
+                        {!Number.isFinite(gpaStats.requiredGpa) ? 'Chưa đủ dữ liệu hợp lệ' : gpaStats.requiredGpa > 4 ? 'Vượt quá 4.0' : `${Math.max(0, gpaStats.requiredGpa).toFixed(2)} / 4.0`}
                       </strong>
                     </div>
                   </div>
@@ -911,7 +916,7 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
 
                 <div className="citation-inputs-grid">
                   <div className="field">
-                    <label htmlFor={`${baseId}-cite-author`}>Tác giả (Họ & Tên):</label>
+                    <label htmlFor={`${baseId}-cite-author`}>Tác giả theo thứ tự của nguồn</label>
                     <input
                       id={`${baseId}-cite-author`}
                       onChange={(e) => setCiteAuthor(e.target.value)}
@@ -924,9 +929,10 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
                     <input
                       id={`${baseId}-cite-year`}
                       onChange={(e) => setCiteYear(e.target.value)}
-                      placeholder="2024"
+                      placeholder="2024 hoặc n.d."
                       value={citeYear}
                     />
+                    {citeYear.trim() && !/^(?:\d{4}|n\.d\.)$/.test(citeYear.trim()) && <span className="field-error">Nhập năm có 4 chữ số hoặc n.d. nếu không rõ năm.</span>}
                   </div>
                   <div className="field field--wide">
                     <label htmlFor={`${baseId}-cite-title`}>Tiêu đề bài viết / Công trình:</label>
@@ -956,7 +962,13 @@ export function StudentToolkit({ onApplyServiceEstimator }: StudentToolkitProps)
                       placeholder="https://..."
                       value={citeUrl}
                     />
+                    {citationUrl(citeUrl) === null && <span className="field-error">Nhập DOI hoặc một liên kết HTTP(S) hợp lệ.</span>}
                   </div>
+                  {sourceType === 'article' && <>
+                    <label className="field"><span>Tập</span><input value={citeVolume} onChange={(event) => setCiteVolume(event.target.value)} /></label>
+                    <label className="field"><span>Số</span><input value={citeIssue} onChange={(event) => setCiteIssue(event.target.value)} /></label>
+                    <label className="field"><span>Trang</span><input placeholder="12–20" value={citePages} onChange={(event) => setCitePages(event.target.value)} /></label>
+                  </>}
                 </div>
               </div>
 

@@ -25,7 +25,7 @@ export const emptyRequestForm: RequestFormData = {
   description: '',
   deadline: '',
   budget: '',
-  preferredContact: 'Messenger',
+  preferredContact: '',
   attachmentUrl: '',
   consent: false,
   website: '',
@@ -51,6 +51,11 @@ export function isValidHttpUrl(value: string): boolean {
   }
 }
 
+export function resolvePreferredContact(data: RequestFormData): string {
+  if (data.preferredContact) return data.preferredContact
+  return data.email.trim() ? 'Email' : 'Điện thoại'
+}
+
 export function validateRequestForm(data: RequestFormData): FormErrors {
   const errors: FormErrors = {}
   const fullName = data.fullName.trim()
@@ -69,6 +74,9 @@ export function validateRequestForm(data: RequestFormData): FormErrors {
   }
   if (email && !emailPattern.test(email)) errors.email = 'Email chưa đúng định dạng.'
   if (phone && !phonePattern.test(phone)) errors.phone = 'Số điện thoại chưa đúng định dạng.'
+  if (data.preferredContact === 'Email' && !email) errors.email = 'Nhập email để Luuiw có thể phản hồi qua email.'
+  if (data.preferredContact === 'Điện thoại' && !phone) errors.phone = 'Nhập số điện thoại để Luuiw có thể gọi lại.'
+  if (data.preferredContact === 'Zalo' && !phone) errors.phone = 'Nhập số điện thoại bạn dùng cho Zalo.'
 
   if (!data.service) errors.service = 'Vui lòng chọn dịch vụ cần hỗ trợ.'
   if (data.subject.length > 150) errors.subject = 'Chủ đề không vượt quá 150 ký tự.'
@@ -85,10 +93,6 @@ export function validateRequestForm(data: RequestFormData): FormErrors {
   }
 
   if (data.budget.length > 100) errors.budget = 'Ngân sách không vượt quá 100 ký tự.'
-  if (!data.preferredContact) {
-    errors.preferredContact = 'Vui lòng chọn phương thức liên hệ.'
-  }
-
   if (data.attachmentUrl && !isValidHttpUrl(data.attachmentUrl)) {
     errors.attachmentUrl = 'Đường dẫn phải bắt đầu bằng http:// hoặc https://.'
   }

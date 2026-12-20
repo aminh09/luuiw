@@ -2,9 +2,14 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 
+vi.mock('./config/site', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./config/site')>()
+  return { ...actual, siteConfig: { ...actual.siteConfig, appsScriptUrl: '' } }
+})
+
 describe('App', () => {
   beforeEach(() => {
-    window.location.hash = ''
+    window.history.replaceState(null, '', '/')
     localStorage.clear()
   })
 
@@ -77,6 +82,38 @@ describe('App', () => {
     const estimate = screen.getByText(/đ – /).textContent
     await user.click(screen.getByRole('button', { name: 'Áp dụng vào Form yêu cầu' }))
     expect(screen.getByLabelText('Ngân sách dự kiến')).toHaveValue(estimate)
+  })
+
+  it('mở trang chi tiết có thể chia sẻ và cho phép đổi dịch vụ đã điền sẵn', async () => {
+    const user = userEvent.setup()
+    window.location.hash = '#/dich-vu/co-so-du-lieu'
+    render(<App />)
+
+    expect(screen.getByRole('heading', { level: 1, name: /SQL Server/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Mẫu liên quan/ })).toHaveAttribute('href', '/bai-mau/excel-analysis/')
+
+    await user.click(screen.getByRole('button', { name: 'Đăng ký dịch vụ' }))
+    const service = await screen.findByLabelText(/Dịch vụ cần hỗ trợ/)
+    expect(service).toHaveValue('co-so-du-lieu')
+    await user.selectOptions(service, 'slide-thuyet-trinh')
+    expect(service).toHaveValue('slide-thuyet-trinh')
+  })
+
+  it('lọc thư viện bài mẫu và mở nội dung mẫu riêng', async () => {
+    const user = userEvent.setup()
+    window.location.hash = '#/bai-mau'
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Dữ liệu' }))
+    expect(screen.queryByRole('heading', { name: 'Báo cáo nghiên cứu' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Bảng phân tích Excel/ })).toHaveAttribute('href', '/bai-mau/excel-analysis/')
+  })
+
+  it('mở bài mẫu trực tiếp bằng đường dẫn riêng', () => {
+    window.history.replaceState(null, '', '/bai-mau/excel-analysis/')
+    render(<App />)
+    expect(screen.getByRole('heading', { name: 'Công thức mẫu' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Tải bản văn bản/ })).toBeInTheDocument()
   })
 
   it('mở menu và đóng bảng liên hệ bằng Escape', async () => {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { socialLinks } from '../config/site'
 import { Icon } from './Icon'
+import { siteHref } from '../lib/siteRoutes'
 
 export function ContactWidget() {
   const [open, setOpen] = useState(false)
@@ -38,7 +39,7 @@ export function ContactWidget() {
               <Icon name="close" size={18} />
             </button>
           </div>
-          <a href="#gui-yeu-cau" onClick={() => setOpen(false)} ref={firstLinkRef}>
+          <a href={siteHref('#gui-yeu-cau')} onClick={() => setOpen(false)} ref={firstLinkRef}>
             <span className="contact-link-icon"><Icon name="send" size={18} /></span>
             <span><strong>Gửi yêu cầu mới</strong><small>Điền thông tin chi tiết</small></span>
           </a>

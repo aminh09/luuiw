@@ -8,6 +8,7 @@ vi.mock('../config/site', () => ({
     appsScriptUrl: 'https://script.google.com/macros/s/example/exec',
     messengerUrl: 'https://m.me/example',
     zaloUrl: 'https://zalo.me/example',
+    responseHours: '8:00–24:00',
   },
 }))
 

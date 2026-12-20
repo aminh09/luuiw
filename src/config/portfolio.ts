@@ -3,7 +3,7 @@ import type { PortfolioItem } from '../types'
 export const portfolioItems: PortfolioItem[] = [
   {
     id: 'word-report',
-    title: 'Báo cáo Word có hệ thống',
+    title: 'Báo cáo nghiên cứu',
     category: 'Tài liệu học thuật',
     description:
       'Minh họa cách tổ chức trang bìa, mục lục, nội dung, bảng biểu và tài liệu tham khảo.',
@@ -12,7 +12,7 @@ export const portfolioItems: PortfolioItem[] = [
   },
   {
     id: 'research-slides',
-    title: 'Slide nghiên cứu rõ trọng tâm',
+    title: 'Slide thuyết trình nghiên cứu',
     category: 'Trình bày',
     description:
       'Minh họa bộ slide dùng phân cấp chữ, biểu đồ và khoảng trắng để hỗ trợ thuyết trình.',
@@ -54,5 +54,21 @@ export const portfolioItems: PortfolioItem[] = [
       'Minh họa bảng tổng hợp có chỉ số chính, biểu đồ và vùng dữ liệu được chuẩn hóa.',
     tags: ['Excel', 'Dashboard', 'Khảo sát'],
     kind: 'spreadsheet',
+  },
+  {
+    id: 'research-outline',
+    title: 'Đề cương nghiên cứu sinh viên',
+    category: 'Tài liệu học thuật',
+    description: 'Mẫu xác định câu hỏi nghiên cứu, biến đo lường và phạm vi khảo sát.',
+    tags: ['Đề cương', 'Khảo sát'],
+    kind: 'document',
+  },
+  {
+    id: 'study-notes',
+    title: 'Ghi chú ôn tập cơ sở dữ liệu',
+    category: 'Ôn tập',
+    description: 'Mẫu ghi chú theo câu hỏi, kèm bài tập tự kiểm tra về khóa chính và khóa ngoại.',
+    tags: ['Ôn tập', 'Cơ sở dữ liệu'],
+    kind: 'document',
   },
 ]

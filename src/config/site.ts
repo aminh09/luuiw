@@ -4,6 +4,10 @@ export interface SocialLink {
   icon: 'facebook' | 'message' | 'zalo' | 'instagram' | 'mail'
 }
 
+// This Web App URL is already shipped in the public GitHub Pages build.
+const productionReceiver = 'https://script.google.com/macros/s/AKfycbxkN3u9B3vcGxAtZzyv6YQeEhGx__f3F4Bbl3NTYkse_kEvsRIew6SjSKu-pkimE-gi/exec'
+const isProductionHost = typeof window !== 'undefined' && window.location.origin === 'https://luuiw.vercel.app'
+
 export const siteConfig = {
   brand: 'Luuiw',
   owner: 'Anh Minh',
@@ -17,7 +21,7 @@ export const siteConfig = {
     'https://m.me/aqeoiterz3.006?hash=FQAsR-lEo32TAhrV&source_id=8585216',
   zaloUrl: 'https://zalo.me/0986876541',
   instagramUrl: 'https://www.instagram.com/_aqueooo.iterz3/',
-  appsScriptUrl: (import.meta.env.VITE_APPS_SCRIPT_URL ?? '').trim(),
+  appsScriptUrl: (import.meta.env.VITE_APPS_SCRIPT_URL ?? (isProductionHost ? productionReceiver : '')).trim(),
 } as const
 
 function isValidPublicUrl(url: string): boolean {

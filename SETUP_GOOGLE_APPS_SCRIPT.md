@@ -69,6 +69,8 @@ Với GitHub Actions, tạo repository variable:
 2. Tạo variable `VITE_APPS_SCRIPT_URL` với URL `/exec`.
 3. Chạy lại workflow Pages.
 
+Với Vercel, thêm cùng biến `VITE_APPS_SCRIPT_URL` trong **Settings → Environment Variables** cho môi trường cần dùng. Deploy lại sau khi thêm hoặc sửa biến vì Vite đọc URL lúc build.
+
 ## 8. Build lại frontend
 
 ```powershell
@@ -95,6 +97,8 @@ Lệnh test tạo một dòng thật và có thể gửi email thông báo thậ
 3. Email chủ website nhận thông báo.
 4. Nếu khách cung cấp email, khách nhận email xác nhận.
 5. Nếu lỗi, mở Apps Script → **Executions** để xem loại lỗi; script không ghi toàn bộ nội dung nhạy cảm vào log.
+
+Để theo dõi đơn trong Google Sheets, có thể dùng cột `status` theo thứ tự **Chờ tiếp nhận → Đã liên hệ → Đã báo giá → Đã chốt**. Giữ hàng tiêu đề hiện có để Web App tiếp tục ghi nhận yêu cầu. Dùng mã yêu cầu để đối chiếu đơn với email thông báo và trao đổi với khách.
 
 ## Cập nhật deployment sau này
 

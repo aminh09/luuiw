@@ -88,5 +88,9 @@ describe('submitRequest', () => {
     await expect(
       submitRequest('http://example.com', { ...emptyRequestForm }),
     ).rejects.toBeInstanceOf(SubmissionError)
+    await expect(
+      submitRequest('https://example.com/macros/s/example/exec', { ...emptyRequestForm }),
+    ).rejects.toBeInstanceOf(SubmissionError)
+    expect(document.querySelector('iframe')).toBeNull()
   })
 })

@@ -1,117 +1,101 @@
 import { useEffect, useRef } from 'react'
+import { portfolioItems } from '../config/portfolio'
+import { siteHref } from '../lib/siteRoutes'
 import type { Service } from '../types'
 import { Icon } from './Icon'
 
-interface ServiceModalProps {
-  service: Service | null
-  onClose: () => void
+type ServiceDetailsProps = {
+  service: Service
+  onClose?: () => void
   onSelect: (service: Service) => void
+  standalone?: boolean
 }
 
-export function ServiceModal({ service, onClose, onSelect }: ServiceModalProps) {
+const sampleByGroup = {
+  'Học thuật': 'word-report',
+  'Trình bày': 'research-slides',
+  'Dữ liệu': 'excel-analysis',
+  'Lập trình': 'student-website',
+  'Mô hình hệ thống': 'uml-erd',
+  'Nghề nghiệp': 'student-cv',
+  'Ôn tập': 'study-notes',
+} satisfies Record<Service['group'], string>
+
+export function ServiceModal({ service, onClose, onSelect, standalone = false }: ServiceDetailsProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    if (!service) return
+    if (standalone) return
     const previousFocus = document.activeElement as HTMLElement | null
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     closeButtonRef.current?.focus()
-
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') onClose?.()
+      if (event.key !== 'Tab') return
+      const controls = closeButtonRef.current?.closest('[role="dialog"]')?.querySelectorAll<HTMLElement>('button, a[href]')
+      const first = controls?.[0]
+      const last = controls?.[controls.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last?.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first?.focus()
+      }
     }
     window.addEventListener('keydown', onKeyDown)
-
     return () => {
       document.body.style.overflow = previousOverflow
       window.removeEventListener('keydown', onKeyDown)
       previousFocus?.focus()
     }
-  }, [service, onClose])
+  }, [onClose, standalone])
 
-  if (!service) return null
+  const sample = portfolioItems.find((item) => item.id === sampleByGroup[service.group])
+  const content = (
+    <>
+      <div className="detail-heading">
+        <span className="service-icon"><Icon name={service.icon} size={24} /></span>
+        <p className="eyebrow">{service.group}</p>
+        {standalone ? <h1>{service.name}</h1> : <h2 id="service-dialog-title">{service.name}</h2>}
+        <p className="detail-summary">{service.summary}</p>
+      </div>
+      <div className="modal-columns">
+        <div>
+          <h3>Bạn sẽ nhận được</h3>
+          <ul className="check-list">{service.deliverables.map((item) => <li key={item}><Icon name="check" size={17} /> {item}</li>)}</ul>
+        </div>
+        <div>
+          <h3>Bạn cần chuẩn bị</h3>
+          <ul className="check-list">{service.requirements.map((item) => <li key={item}><Icon name="arrow-right" size={17} /> {item}</li>)}</ul>
+        </div>
+      </div>
+      <div className="modal-meta">
+        <div><span>Thời gian tham khảo</span><strong>{service.turnaround}</strong></div>
+        <div><span>Chi phí</span><strong>{service.price}</strong></div>
+      </div>
+      {standalone && sample && (
+        <a className="related-sample" href={siteHref('bai-mau/' + sample.id + '/')}>
+          <Icon name="document" size={21} /><span><small>Mẫu liên quan</small><strong>{sample.title}</strong></span><Icon name="arrow-right" size={18} />
+        </a>
+      )}
+      <div className="modal-actions">
+        <button className="button button--primary" onClick={() => onSelect(service)} type="button">Đăng ký dịch vụ <Icon name="arrow-right" size={18} /></button>
+        {!standalone && <a className="button button--ghost" href={siteHref('dich-vu/' + service.id + '/')} onClick={onClose}>Mở trang dịch vụ</a>}
+      </div>
+    </>
+  )
+
+  if (standalone) {
+    return <section className="section"><div className="container narrow"><a className="back-link" href={siteHref('#dich-vu')}><Icon name="arrow-right" size={17} /> Danh mục dịch vụ</a><article className="detail-card">{content}</article></div></section>
+  }
 
   return (
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose()
-      }}
-    >
-      <section
-        aria-labelledby="service-dialog-title"
-        aria-modal="true"
-        className="service-modal"
-        role="dialog"
-      >
-        <button
-          aria-label="Đóng chi tiết dịch vụ"
-          className="icon-button modal-close"
-          onClick={onClose}
-          ref={closeButtonRef}
-          type="button"
-        >
-          <Icon name="close" />
-        </button>
-
-        <div className="modal-heading">
-          <span className="service-icon">
-            <Icon name={service.icon} size={24} />
-          </span>
-          <div>
-            <p className="service-group">{service.group}</p>
-            <h2 id="service-dialog-title">{service.name}</h2>
-          </div>
-        </div>
-        <p className="modal-summary">{service.summary}</p>
-
-        <div className="modal-columns">
-          <div>
-            <h3>Bạn sẽ nhận được</h3>
-            <ul className="check-list">
-              {service.deliverables.map((item) => (
-                <li key={item}>
-                  <Icon name="check" size={17} /> {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h3>Bạn cần chuẩn bị</h3>
-            <ul className="check-list check-list--neutral">
-              {service.requirements.map((item) => (
-                <li key={item}>
-                  <Icon name="arrow-right" size={17} /> {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        <div className="modal-meta">
-          <div>
-            <span>Thời gian tham khảo</span>
-            <strong>{service.turnaround}</strong>
-          </div>
-          <div>
-            <span>Chi phí</span>
-            <strong>{service.price}</strong>
-          </div>
-        </div>
-
-        <div className="modal-actions">
-          <button className="button button--ghost" onClick={onClose} type="button">
-            Đóng
-          </button>
-          <button
-            className="button button--primary"
-            onClick={() => onSelect(service)}
-            type="button"
-          >
-            Chọn dịch vụ này <Icon name="arrow-right" size={18} />
-          </button>
-        </div>
+    <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.() }}>
+      <section aria-labelledby="service-dialog-title" aria-modal="true" className="service-modal detail-card" role="dialog">
+        <button aria-label="Đóng chi tiết dịch vụ" className="icon-button modal-close" onClick={onClose} ref={closeButtonRef} type="button"><Icon name="close" /></button>
+        {content}
       </section>
     </div>
   )
