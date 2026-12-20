@@ -1,11 +1,15 @@
 // @vitest-environment node
 
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { createSimilarityService } from './similarity.js'
 import { loadSimilarityConfig } from './similarityProviders.js'
 
 const sample = 'Đây là văn bản dùng để kiểm tra chức năng, mô tả một quy trình học tập có chủ đề, phương pháp, kết quả, thảo luận và nguồn trích dẫn rõ ràng cho người đọc.'
 const origin = 'https://example.test'
+const preflight = {
+  documentDigest: createHash('sha256').update(sample).digest('hex'),
+  wordCount: sample.split(/\s+/).length,
+}
 
 function fixture(initialPaymentState = 'awaiting-payment') {
   const rows = new Map()
@@ -30,7 +34,9 @@ function fixture(initialPaymentState = 'awaiting-payment') {
   const scanner = { submit: vi.fn().mockResolvedValue(undefined) }
   const handle = createSimilarityService({ config: { price: 29000, origin }, store, payment, scanner })
   const token = randomUUID()
-  const customer = (action, extra) => handle({ method: 'POST', action, origin, body: { token, ...extra } })
+  const customer = (action, extra) => handle({
+    method: 'POST', action, origin, body: { token, ...(action === 'create' ? preflight : {}), ...extra },
+  })
   const callback = (event, body) => handle({ method: 'POST', action: 'callback', event, body })
   return { customer, callback, scanner, payment, rows }
 }
@@ -75,6 +81,40 @@ describe('paid similarity workflow', () => {
     expect(order.state).toBe('complete')
     expect(order.report).toEqual({ score: 0, sources: [{ url: 'https://example.org/', title: 'Nguồn', matchedWords: 4 }] })
     expect(JSON.stringify([...rows.values()])).not.toContain(sample)
+  })
+
+  it('binds the paid order to the document that was previewed and sends no text during checkout', async () => {
+    const { customer, payment, scanner, rows } = fixture('paid')
+    expect((await customer('create', { documentDigest: '' }))[0]).toBe(400)
+    await customer('create')
+    expect(payment.create).toHaveBeenCalledTimes(1)
+    expect(JSON.stringify([...rows.values()])).not.toContain(sample)
+    await customer('status')
+    expect((await customer('scan', { text: sample + ' Văn bản khác.', consent: true }))[0]).toBe(400)
+    expect(scanner.submit).not.toHaveBeenCalled()
+    expect((await customer('scan', { text: ' ' + sample.normalize('NFD') + '\r\n', consent: true }))[1].state).toBe('scanning')
+    expect(scanner.submit.mock.calls[0][0].text).toBe(sample)
+  })
+
+  it('shows the source-provided counts and withholds malformed reports', async () => {
+    const { customer, callback, scanner } = fixture('paid')
+    await customer('create')
+    await customer('status')
+    await customer('scan', { text: sample, consent: true })
+    const [{ callbackSecret, scanId }] = scanner.submit.mock.calls[0]
+    const payload = {
+      status: 0, developerPayload: callbackSecret, scannedDocument: { scanId, totalWords: 35 },
+      results: {
+        score: { aggregatedScore: 18.4, identicalWords: 8, minorChangedWords: 2, relatedMeaningWords: 1 },
+        internet: [{ url: 'https://example.org/first', matchedWords: 2 }, { url: 'https://example.org/second', matchedWords: 5 }],
+      },
+    }
+    expect((await callback('completed', { ...payload, results: { score: { aggregatedScore: -1 } } }))[0]).toBe(400)
+    expect((await customer('status'))[1].state).toBe('scanning')
+    expect((await callback('completed', payload))[0]).toBe(200)
+    const { report } = (await customer('status'))[1]
+    expect(report).toMatchObject({ score: 18.4, totalWords: 35, breakdown: { identical: 8, minorChanges: 2, relatedMeaning: 1 } })
+    expect(report.sources.map(({ url }) => url)).toEqual(['https://example.org/second', 'https://example.org/first'])
   })
 
   it('can retry an interrupted submission without a new payment and marks a scanner error for support', async () => {

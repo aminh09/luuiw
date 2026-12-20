@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto'
-import { DOCUMENT_MAX_BYTES, DOCUMENT_MAX_WORDS, ORDER_RETENTION_DAYS, documentError } from '../src/lib/similarityLimits.js'
+import { DOCUMENT_MAX_BYTES, DOCUMENT_MAX_WORDS, DOCUMENT_MIN_WORDS, ORDER_RETENTION_DAYS, documentError, normalizeDocument } from '../src/lib/similarityLimits.js'
 
 const isToken = (value) => typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)
 const orderKey = (token) => 'order:' + token
@@ -13,15 +13,22 @@ const ready = (order) => [200, {
   report: order.report,
 }]
 const invalid = (message) => [400, { message }]
+const isWordCount = (value) => Number.isSafeInteger(value) && value >= 0
 
 function sanitizeReport(body) {
-  const score = body.results?.score?.aggregatedScore
+  const providerScore = body.results?.score
+  const score = providerScore?.aggregatedScore
   if (typeof score !== 'number' || score < 0 || score > 100 || !Number.isFinite(score)) return null
+  const totalWords = body.scannedDocument?.totalWords
+  const breakdown = [providerScore.identicalWords, providerScore.minorChangedWords, providerScore.relatedMeaningWords].every(isWordCount)
+    ? { identical: providerScore.identicalWords, minorChanges: providerScore.minorChangedWords, relatedMeaning: providerScore.relatedMeaningWords }
+    : undefined
 
   const sources = []
   const urls = new Set()
   const candidates = Array.isArray(body.results.internet) ? body.results.internet : []
-  for (const source of candidates.slice(0, 100)) {
+  const ranked = candidates.slice(0, 100).sort((left, right) => (right?.matchedWords ?? 0) - (left?.matchedWords ?? 0))
+  for (const source of ranked) {
     if (!source || typeof source.url !== 'string' || source.url.length > 2048) continue
     try {
       const url = new URL(source.url)
@@ -30,21 +37,30 @@ function sanitizeReport(body) {
       sources.push({
         url: url.href,
         title: typeof source.title === 'string' ? source.title.slice(0, 180) : url.hostname,
-        matchedWords: Number.isSafeInteger(source.matchedWords) && source.matchedWords >= 0 ? source.matchedWords : undefined,
+        matchedWords: isWordCount(source.matchedWords) ? source.matchedWords : undefined,
       })
     } catch {
       continue
     }
     if (sources.length === 20) break
   }
-  return { score, sources }
+  return {
+    score,
+    sources,
+    ...(isWordCount(totalWords) ? { totalWords } : {}),
+    ...(breakdown ? { breakdown } : {}),
+  }
 }
 
 export function createSimilarityService({ config, store, payment, scanner }) {
-  async function createOrder(token) {
+  async function createOrder(token, body) {
     const key = orderKey(token)
     const existing = await store.get(key)
     if (existing) return ready(existing)
+    if (typeof body.documentDigest !== 'string' || !/^[0-9a-f]{64}$/.test(body.documentDigest) ||
+      !Number.isInteger(body.wordCount) || body.wordCount < DOCUMENT_MIN_WORDS || body.wordCount > DOCUMENT_MAX_WORDS) {
+      return invalid('Hãy kiểm tra nội dung tài liệu trước khi tạo đơn thanh toán.')
+    }
     if (!await store.allowNewCheckout()) return [429, { message: 'Đang có nhiều lượt truy cập. Vui lòng thử lại sau một phút.' }]
 
     const order = {
@@ -52,6 +68,7 @@ export function createSimilarityService({ config, store, payment, scanner }) {
       orderCode: randomInt(1_000_000_000_000, 9_999_999_999_999),
       amount: config.price,
       createdAt: Date.now(),
+      fingerprint: body.documentDigest,
     }
     if (!await store.create(key, order)) return ready(await store.get(key))
 
@@ -80,9 +97,9 @@ export function createSimilarityService({ config, store, payment, scanner }) {
     const problem = documentError(body.text)
     if (problem) return invalid(problem)
 
-    const text = body.text.trim()
+    const text = normalizeDocument(body.text)
     const fingerprint = createHash('sha256').update(text).digest('hex')
-    if (order.fingerprint && order.fingerprint !== fingerprint) return invalid('Chọn lại đúng tài liệu đã gửi cho lượt kiểm tra này.')
+    if (order.fingerprint && order.fingerprint !== fingerprint) return invalid('Nội dung phải khớp với văn bản lúc tạo đơn. Hãy chọn lại đúng tệp hoặc dán lại văn bản đã dùng.')
 
     const next = {
       ...order,
@@ -142,7 +159,7 @@ export function createSimilarityService({ config, store, payment, scanner }) {
 
     const token = body.token
     if (!isToken(token)) return invalid('Mã truy cập đơn không hợp lệ.')
-    if (action === 'create') return createOrder(token)
+    if (action === 'create') return createOrder(token, body)
     const order = await store.get(orderKey(token))
     if (!order) return [404, { message: 'Đơn đã hết hạn hoặc không tồn tại.' }]
     if (action === 'status') return readOrder(token, order)

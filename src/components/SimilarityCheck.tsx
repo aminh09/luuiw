@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { siteConfig } from '../config/site'
-import { documentError, DOCUMENT_MAX_BYTES } from '../lib/similarityLimits.js'
+import { documentError, documentWordCount, normalizeDocument } from '../lib/similarityLimits.js'
+import { documentDigest, readSimilarityDocument } from '../lib/readSimilarityDocument'
 import { siteHref } from '../lib/siteRoutes'
 import { Icon } from './Icon'
 
 type Settings = { enabled: false } | { enabled: true; price: number; maxWords: number; retentionDays: number }
-type Report = { score: number; sources: { url: string; title: string; matchedWords?: number }[] }
+type Report = {
+  score: number
+  totalWords?: number
+  breakdown?: { identical: number; minorChanges: number; relatedMeaning: number }
+  sources: { url: string; title: string; matchedWords?: number }[]
+}
 type Order = {
   state: 'creating' | 'awaiting-payment' | 'paid' | 'submitting' | 'scanning' | 'complete' | 'failed' | 'cancelled'
   orderCode: number
@@ -49,10 +55,12 @@ export function SimilarityCheck() {
   const [order, setOrder] = useState<Order | null>(null)
   const [fileName, setFileName] = useState('')
   const [text, setText] = useState('')
+  const [textlessPages, setTextlessPages] = useState<number[]>([])
+  const [reading, setReading] = useState(false)
   const [consent, setConsent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
-  const picking = useRef(0)
+  const picking = useRef<AbortController | null>(null)
   const running = useRef(false)
 
   useEffect(() => {
@@ -60,7 +68,10 @@ export function SimilarityCheck() {
     void request<Settings>('', undefined, controller.signal)
       .then(setSettings)
       .catch(() => { if (!controller.signal.aborted) setSettings({ enabled: false }) })
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+      picking.current?.abort()
+    }
   }, [])
 
   const pendingStatus = order?.state === 'creating' || order?.state === 'awaiting-payment' ||
@@ -94,32 +105,38 @@ export function SimilarityCheck() {
   }, [token, settings?.enabled, busy, order, pendingStatus])
 
   const pickFile = async (file?: File) => {
-    const selection = ++picking.current
+    picking.current?.abort()
+    const controller = new AbortController()
+    picking.current = controller
     setText('')
     setFileName('')
+    setConsent(false)
+    setTextlessPages([])
     setMessage('')
+    setReading(Boolean(file))
     if (!file) return
-    if (!/\.txt$/i.test(file.name) || file.size > DOCUMENT_MAX_BYTES) {
-      setMessage('Chọn tệp .txt mã hóa UTF-8 có dung lượng tối đa 48 KB.')
-      return
-    }
     try {
-      const contents = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()).trim()
-      if (selection !== picking.current) return
-      const problem = documentError(contents)
-      if (problem) {
-        setMessage(problem)
-        return
-      }
-      setText(contents)
+      const contents = await readSimilarityDocument(file, controller.signal)
+      if (controller.signal.aborted) return
+      setText(contents.text)
+      setTextlessPages(contents.textlessPages)
       setFileName(file.name)
-    } catch {
-      if (selection === picking.current) setMessage('Không đọc được văn bản UTF-8 từ tệp này.')
+      if (!contents.text && contents.textlessPages.length) {
+        setMessage('PDF không có lớp văn bản để đối chiếu. Hãy dùng bản PDF có thể chọn chữ hoặc dán nội dung cần kiểm tra.')
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        const exactMessage = error instanceof Error && /^(Chọn tệp|Tệp phải|PDF có tối đa)/.test(error.message)
+        setMessage(exactMessage ? error.message : 'Không đọc được nội dung từ tệp này. Hãy thử bản có thể chọn chữ hoặc dán văn bản.')
+      }
+    } finally {
+      if (!controller.signal.aborted) setReading(false)
     }
   }
 
   const run = async (action: 'create' | 'status' | 'scan') => {
     if (running.current) return
+    if (action !== 'status' && (reading || documentError(text) || !consent)) return
     running.current = true
     setBusy(true)
     setMessage('')
@@ -129,9 +146,17 @@ export function SimilarityCheck() {
         setToken(orderToken)
         window.history.replaceState(null, '', '#/kiem-tra-tuong-dong?don=' + orderToken)
       }
-      const data = action === 'scan' ? { token: orderToken, consent, text } : { token: orderToken }
-      setOrder(await request<Order>(action, data))
-      if (action === 'scan') setText('')
+      const data: { token: string; consent?: boolean; text?: string; documentDigest?: string; wordCount?: number } = { token: orderToken }
+      if (action === 'create') {
+        data.documentDigest = await documentDigest(text)
+        data.wordCount = documentWordCount(text)
+      } else if (action === 'scan') {
+        data.consent = consent
+        data.text = normalizeDocument(text)
+      }
+      const result = await request<Order>(action, data)
+      setOrder(result)
+      if (action === 'scan' && ['scanning', 'complete'].includes(result.state)) setText('')
     } catch (error) {
       setMessage(error instanceof Error ? error.message : defaultError)
     } finally {
@@ -141,17 +166,21 @@ export function SimilarityCheck() {
   }
 
   const reset = () => {
-    ++picking.current
+    picking.current?.abort()
     setOrder(null)
     setToken('')
     setConsent(false)
     setText('')
     setFileName('')
+    setTextlessPages([])
+    setReading(false)
     setMessage('')
     window.history.replaceState(null, '', '#/kiem-tra-tuong-dong')
   }
 
   const showDocument = !order || order.state === 'paid' || order.canRetry
+  const textError = text ? documentError(text) : ''
+  const canSubmitDocument = Boolean(text && !textError && consent && !reading && !busy)
   return (
     <section className="section similarity-section">
       <div className="container narrow">
@@ -168,13 +197,26 @@ export function SimilarityCheck() {
           {settings?.enabled && <>
             <div className="similarity-state">
               <strong>{priceLabel(order?.amount ?? settings.price)} mỗi lượt</strong>
-              <p>Mỗi lượt nhận một tệp văn bản UTF-8 (.txt), từ 30 đến {settings.maxWords.toLocaleString('vi-VN')} từ. Kết quả trên Luuiw có thể mở lại trong {settings.retentionDays} ngày bằng liên kết đơn.</p>
+              <p>Dùng Word (.docx), PDF có thể chọn chữ, TXT UTF-8 hoặc dán văn bản. Mỗi lượt kiểm tra từ 30 đến {settings.maxWords.toLocaleString('vi-VN')} từ. Báo cáo được giữ {settings.retentionDays} ngày.</p>
               {order && <p aria-live="polite"><strong>{stateLabel[order.state]}</strong> · Mã đơn {order.orderCode}</p>}
             </div>
             {showDocument && <div className="field similarity-file">
               <label htmlFor="similarity-document">Tài liệu cần kiểm tra</label>
-              <input key={token && order?.state} accept=".txt,text/plain" id="similarity-document" type="file" disabled={busy} onChange={(event) => void pickFile(event.target.files?.[0])} />
+              <input key={token && order?.state} accept=".txt,.docx,.pdf,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" id="similarity-document" type="file" disabled={busy} onChange={(event) => void pickFile(event.target.files?.[0])} />
+              {reading && <p role="status">Đang đọc tệp trên thiết bị của bạn…</p>}
               {fileName && <p>Đã đọc tệp {fileName}</p>}
+              {textlessPages.length > 0 && <p className="field-error">Trang {textlessPages.join(', ')} không có chữ đọc được. Kiểm tra nội dung bên dưới trước khi tiếp tục.</p>}
+              <div className="similarity-preview">
+                <label htmlFor="similarity-text">Văn bản sẽ được đối chiếu</label>
+                <textarea id="similarity-text" rows={8} value={text} disabled={busy || reading} onChange={(event) => {
+                  setText(event.target.value)
+                  setConsent(false)
+                  setMessage('')
+                  setFileName('')
+                }} />
+                <p className="toolkit-footnote">{documentWordCount(text).toLocaleString('vi-VN')} từ tính theo khoảng trắng. Hãy xem lại nội dung trước khi trả phí.</p>
+                {textError && <p className="field-error">{textError}</p>}
+              </div>
               <div className="consent-field">
                 <input checked={consent} id="similarity-consent" type="checkbox" disabled={busy} onChange={(event) => setConsent(event.target.checked)} />
                 <label htmlFor="similarity-consent">Tôi có quyền xử lý tài liệu này và đồng ý gửi văn bản cho <a href="https://copyleaks.com/privacy-policy" target="_blank" rel="noopener noreferrer">Copyleaks</a> sau khi giao dịch được xác nhận. Luuiw giữ mã giao dịch và bản tóm tắt kết quả để tôi mở lại báo cáo.</label>
@@ -182,19 +224,27 @@ export function SimilarityCheck() {
             </div>}
             {message && <p className="field-error" role="alert">{message}</p>}
             <div className="modal-actions">
-              {!order && <button className="button button--primary" disabled={busy || !text || !consent} type="button" onClick={() => void run('create')}>Tạo đơn thanh toán</button>}
+              {!order && <button className="button button--primary" disabled={!canSubmitDocument} type="button" onClick={() => void run('create')}>Tạo đơn thanh toán</button>}
               {order?.checkoutUrl && <a className="button button--primary" href={order.checkoutUrl} rel="noreferrer">Thanh toán qua payOS <Icon name="external" size={17} /></a>}
-              {(order?.state === 'paid' || order?.canRetry) && <button className="button button--primary" disabled={busy || !text || !consent} type="button" onClick={() => void run('scan')}>{order.canRetry ? 'Gửi lại tài liệu' : 'Gửi tài liệu đối chiếu'}</button>}
+              {(order?.state === 'paid' || order?.canRetry) && <button className="button button--primary" disabled={!canSubmitDocument} type="button" onClick={() => void run('scan')}>{order.canRetry ? 'Gửi lại tài liệu' : 'Gửi tài liệu đối chiếu'}</button>}
               {token && order?.state !== 'complete' && <button className="button button--ghost" disabled={busy} type="button" onClick={() => void run('status')}>Kiểm tra trạng thái</button>}
               {order?.state === 'cancelled' && <button className="button button--ghost" type="button" onClick={reset}>Tạo đơn mới</button>}
             </div>
-            {order?.state === 'awaiting-payment' && <p className="toolkit-footnote">Sau khi thanh toán, bạn có thể cần chọn lại tệp trước khi gửi. Hãy giữ đường dẫn đơn để kiểm tra trạng thái.</p>}
+            {order?.state === 'awaiting-payment' && <p className="toolkit-footnote">Sau khi thanh toán, chọn lại cùng tệp hoặc dán đúng văn bản đã xem trước. Hãy giữ liên kết đơn để mở lại kết quả.</p>}
             {order?.state === 'submitting' && order.canRetry && <p className="toolkit-footnote">Chọn lại tệp đã dùng và gửi lại bằng đơn hiện tại. Lượt gửi lại dùng cùng mã kiểm tra.</p>}
             {order?.state === 'failed' && <p className="similarity-state">Liên hệ <a href={siteConfig.zaloUrl} target="_blank" rel="noopener noreferrer">Zalo Luuiw</a> hoặc <a href={'mailto:' + siteConfig.email}>email hỗ trợ</a> và cung cấp mã đơn để yêu cầu hoàn tiền.</p>}
             {order?.report && <section className="similarity-report">
               <h2>Tóm tắt báo cáo</h2>
               <p className="gpa-big-number">{order.report.score.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%</p>
               <p>Tỷ lệ văn bản trùng hoặc tương đồng theo kết quả Copyleaks. Hãy kiểm tra từng nguồn và ngữ cảnh trích dẫn.</p>
+              {order.report.totalWords !== undefined && <p>Số từ đã đọc theo Copyleaks {order.report.totalWords.toLocaleString('vi-VN')}</p>}
+              {order.report.breakdown && (
+                <dl className="similarity-breakdown">
+                  <div><dt>Trùng nguyên văn</dt><dd>{order.report.breakdown.identical.toLocaleString('vi-VN')} từ</dd></div>
+                  <div><dt>Thay đổi nhỏ</dt><dd>{order.report.breakdown.minorChanges.toLocaleString('vi-VN')} từ</dd></div>
+                  <div><dt>Gần nghĩa</dt><dd>{order.report.breakdown.relatedMeaning.toLocaleString('vi-VN')} từ</dd></div>
+                </dl>
+              )}
               <h3>Nguồn công khai tham khảo</h3>
               {order.report.sources.length > 0 ? <ol>{order.report.sources.map((source) => <li key={source.url}>
                 <a href={source.url} target="_blank" rel="noopener noreferrer">{source.title || source.url}</a>
