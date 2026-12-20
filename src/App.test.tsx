@@ -128,5 +128,14 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: /Gửi yêu cầu mới/ })).toBeInTheDocument()
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('link', { name: /Gửi yêu cầu mới/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Mở lựa chọn liên hệ' })).toHaveFocus()
+  })
+
+  it('đưa khách từ câu hỏi báo giá đến đúng trang dự toán', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByText('Luuiw báo giá như thế nào?'))
+    expect(screen.getByRole('link', { name: 'Dùng công cụ dự toán' })).toHaveAttribute('href', '/cong-cu/du-toan/')
   })
 })

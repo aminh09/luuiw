@@ -1,4 +1,5 @@
 import { siteConfig } from '../config/site'
+import { siteHref } from '../lib/siteRoutes'
 import { Icon } from './Icon'
 
 interface PolicyViewProps {
@@ -12,11 +13,11 @@ export function PolicyView({ type }: PolicyViewProps) {
     <div className="policy-page">
       <header className="policy-header">
         <div className="container header-inner">
-          <a className="brand" href="#">
+          <a className="brand" href={siteHref()}>
             <span className="brand-mark" aria-hidden="true">L</span>
             <span>Luuiw</span>
           </a>
-          <a className="button button--ghost button--small" href="#">
+          <a className="button button--ghost button--small" href={siteHref()}>
             <Icon name="arrow-right" className="icon-flip" size={17} /> Về trang chủ
           </a>
         </div>

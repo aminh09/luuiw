@@ -3,7 +3,7 @@ import { services } from '../config/services'
 import { siteConfig } from '../config/site'
 import {
   emptyRequestForm,
-  getTodayLocal,
+  getTodayInVietnam,
   resolvePreferredContact,
   validateRequestForm,
   type FormErrors,
@@ -11,6 +11,7 @@ import {
   type RequestFormData,
 } from '../lib/formValidation'
 import { isAppsScriptEndpoint, submitRequest } from '../lib/submitRequest'
+import { siteHref } from '../lib/siteRoutes'
 import type { Service } from '../types'
 import { Icon } from './Icon'
 
@@ -281,7 +282,7 @@ export function RequestForm({
 
             <div className="field">
               <label htmlFor="deadline">Thời hạn cần hoàn thành</label>
-              <input {...getErrorProps('deadline')} id="deadline" min={getTodayLocal()} onBlur={() => validateField('deadline')} onChange={(event) => setField('deadline', event.target.value)} type="date" value={data.deadline} />
+              <input {...getErrorProps('deadline')} id="deadline" min={getTodayInVietnam()} onBlur={() => validateField('deadline')} onChange={(event) => setField('deadline', event.target.value)} type="date" value={data.deadline} />
               {errors.deadline && <span className="field-error" id="deadline-error">{errors.deadline}</span>}
             </div>
 
@@ -314,7 +315,7 @@ export function RequestForm({
 
           <div className="consent-field">
             <input {...getErrorProps('consent')} checked={data.consent} id="consent" onChange={(event) => setField('consent', event.target.checked)} type="checkbox" />
-            <label htmlFor="consent">Tôi đồng ý với <a href="#/privacy" rel="noopener noreferrer" target="_blank">chính sách quyền riêng tư</a> và cho phép Luuiw liên hệ về yêu cầu này.</label>
+            <label htmlFor="consent">Tôi đồng ý với <a href={siteHref('#/privacy')} rel="noopener noreferrer" target="_blank">chính sách quyền riêng tư</a> và cho phép Luuiw liên hệ về yêu cầu này.</label>
           </div>
           {errors.consent && <span className="field-error consent-error" id="consent-error">{errors.consent}</span>}
           </fieldset>

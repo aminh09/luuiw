@@ -1,6 +1,6 @@
 import {
   emptyRequestForm,
-  getTodayLocal,
+  getTodayInVietnam,
   isValidHttpUrl,
   resolvePreferredContact,
   validateRequestForm,
@@ -64,6 +64,11 @@ describe('validateRequestForm', () => {
     expect(resolvePreferredContact({ ...validData(), email: '', phone: '0986876541' })).toBe('Điện thoại')
   })
 
+  it('đếm chữ số thật trong số điện thoại có định dạng', () => {
+    expect(validateRequestForm({ ...validData(), phone: '0-------' }).phone).toBeDefined()
+    expect(validateRequestForm({ ...validData(), phone: '+84 986 876 541' }).phone).toBeUndefined()
+  })
+
   it('yêu cầu số điện thoại khi khách muốn được liên hệ qua Zalo', () => {
     const data = { ...validData(), preferredContact: 'Zalo' }
     expect(validateRequestForm(data).phone).toBeDefined()
@@ -77,7 +82,16 @@ describe('URL và ngày', () => {
     expect(isValidHttpUrl('javascript:alert(1)')).toBe(false)
   })
 
-  it('trả ngày địa phương dạng YYYY-MM-DD', () => {
-    expect(getTodayLocal()).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  it('so hạn nộp theo ngày Việt Nam và từ chối ngày không tồn tại', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-12-20T18:00:00Z'))
+      expect(getTodayInVietnam()).toBe('2026-12-21')
+      expect(validateRequestForm({ ...validData(), deadline: '2026-12-21' }).deadline).toBeUndefined()
+      expect(validateRequestForm({ ...validData(), deadline: '2026-12-20' }).deadline).toMatch(/quá khứ/)
+      expect(validateRequestForm({ ...validData(), deadline: '2027-02-29' }).deadline).toBe('Nhập ngày hoàn thành hợp lệ.')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

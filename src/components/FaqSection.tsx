@@ -1,4 +1,5 @@
 import { faqs } from '../config/content'
+import { siteHref } from '../lib/siteRoutes'
 import { Icon } from './Icon'
 import { SectionHeading } from './SectionHeading'
 
@@ -18,7 +19,10 @@ export function FaqSection() {
                 <span>{faq.question}</span>
                 <Icon name="chevron-down" size={20} />
               </summary>
-              <p>{faq.answer}</p>
+              <p>
+                {faq.answer}
+                {faq.action && <a className="faq-action" href={siteHref(faq.action.path)}>{faq.action.label} <Icon name="arrow-right" size={16} /></a>}
+              </p>
             </details>
           ))}
         </div>

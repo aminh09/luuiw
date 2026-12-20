@@ -32,13 +32,16 @@ export const emptyRequestForm: RequestFormData = {
 }
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const phonePattern = /^[+\d][\d\s().-]{7,19}$/
+const phonePattern = /^\+?\d[\d\s().-]*$/
+const vietnamDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
+})
 
-export function getTodayLocal(): string {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
+export function getTodayInVietnam(): string {
+  const parts = vietnamDate.formatToParts(new Date())
+  const year = parts.find(({ type }) => type === 'year')?.value
+  const month = parts.find(({ type }) => type === 'month')?.value.padStart(2, '0')
+  const day = parts.find(({ type }) => type === 'day')?.value.padStart(2, '0')
   return `${year}-${month}-${day}`
 }
 
@@ -73,7 +76,10 @@ export function validateRequestForm(data: RequestFormData): FormErrors {
     errors.phone = message
   }
   if (email && !emailPattern.test(email)) errors.email = 'Email chưa đúng định dạng.'
-  if (phone && !phonePattern.test(phone)) errors.phone = 'Số điện thoại chưa đúng định dạng.'
+  if (phone) {
+    const digits = phone.replace(/\D/g, '').length
+    if (!phonePattern.test(phone) || digits < 8 || digits > 15) errors.phone = 'Số điện thoại chưa đúng định dạng.'
+  }
   if (data.preferredContact === 'Email' && !email) errors.email = 'Nhập email để Luuiw có thể phản hồi qua email.'
   if (data.preferredContact === 'Điện thoại' && !phone) errors.phone = 'Nhập số điện thoại để Luuiw có thể gọi lại.'
   if (data.preferredContact === 'Zalo' && !phone) errors.phone = 'Nhập số điện thoại bạn dùng cho Zalo.'
@@ -88,8 +94,13 @@ export function validateRequestForm(data: RequestFormData): FormErrors {
     errors.description = 'Mô tả không vượt quá 3.000 ký tự.'
   }
 
-  if (data.deadline && data.deadline < getTodayLocal()) {
-    errors.deadline = 'Thời hạn không được ở trong quá khứ.'
+  if (data.deadline) {
+    const date = new Date(data.deadline + 'T00:00:00Z')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data.deadline) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== data.deadline) {
+      errors.deadline = 'Nhập ngày hoàn thành hợp lệ.'
+    } else if (data.deadline < getTodayInVietnam()) {
+      errors.deadline = 'Thời hạn không được ở trong quá khứ theo giờ Việt Nam.'
+    }
   }
 
   if (data.budget.length > 100) errors.budget = 'Ngân sách không vượt quá 100 ký tự.'

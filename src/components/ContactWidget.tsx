@@ -7,22 +7,28 @@ export function ContactWidget() {
   const [open, setOpen] = useState(false)
   const widgetRef = useRef<HTMLDivElement>(null)
   const firstLinkRef = useRef<HTMLAnchorElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+
+  const closeAndRestoreFocus = () => {
+    triggerRef.current?.focus()
+    setOpen(false)
+  }
 
   useEffect(() => {
     if (!open) return
     firstLinkRef.current?.focus()
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') closeAndRestoreFocus()
     }
-    const onPointerDown = (event: MouseEvent) => {
+    const onPointerDown = (event: PointerEvent) => {
       if (!widgetRef.current?.contains(event.target as Node)) setOpen(false)
     }
     window.addEventListener('keydown', onKeyDown)
-    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('pointerdown', onPointerDown)
     return () => {
       window.removeEventListener('keydown', onKeyDown)
-      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('pointerdown', onPointerDown)
     }
   }, [open])
 
@@ -35,7 +41,7 @@ export function ContactWidget() {
               <strong>Liên hệ với Luuiw</strong>
               <span>Chọn kênh phù hợp với bạn</span>
             </div>
-            <button aria-label="Đóng bảng liên hệ" onClick={() => setOpen(false)} type="button">
+            <button aria-label="Đóng bảng liên hệ" onClick={closeAndRestoreFocus} type="button">
               <Icon name="close" size={18} />
             </button>
           </div>
@@ -63,6 +69,7 @@ export function ContactWidget() {
         aria-expanded={open}
         aria-label={open ? 'Đóng lựa chọn liên hệ' : 'Mở lựa chọn liên hệ'}
         className="contact-trigger"
+        ref={triggerRef}
         onClick={() => setOpen((current) => !current)}
         type="button"
       >

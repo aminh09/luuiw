@@ -25,7 +25,7 @@ export const processSteps = [
   },
 ]
 
-export const faqs = [
+export const faqs: { question: string; answer: string; action?: { label: string; path: string } }[] = [
   {
     question: 'Thời gian phản hồi là bao lâu?',
     answer:
@@ -34,7 +34,14 @@ export const faqs = [
   {
     question: 'Làm sao gửi đề bài?',
     answer:
-      'Bạn có thể gửi form trên website kèm link Google Drive, Figma hoặc tài liệu trực tuyến. File riêng có thể gửi tiếp qua Zalo hoặc Messenger sau khi Luuiw liên hệ.',
+      'Chọn dịch vụ, ghi phần bạn cần hỗ trợ và hạn nộp. Nếu có đề bài hoặc bản nháp trên Google Drive hay Figma, bạn có thể thêm liên kết vào form. Luuiw xem thông tin rồi phản hồi qua kênh bạn chọn.',
+    action: { label: 'Mở form đăng ký', path: '#gui-yeu-cau' },
+  },
+  {
+    question: 'Luuiw báo giá như thế nào?',
+    answer:
+      'Luuiw báo giá sau khi xem đề bài, phần bạn đã có và thời hạn. Bạn có thể dùng công cụ dự toán để lấy một khoảng tham khảo trước khi gửi yêu cầu.',
+    action: { label: 'Dùng công cụ dự toán', path: 'cong-cu/du-toan/' },
   },
   {
     question: 'Có nhận yêu cầu gấp không?',
@@ -57,8 +64,14 @@ export const faqs = [
       'Không. Luuiw không làm hộ bài thi, không giả mạo danh tính và có thể từ chối yêu cầu vi phạm quy định học thuật.',
   },
   {
-    question: 'Thanh toán được thống nhất như thế nào?',
+    question: 'Thanh toán dịch vụ hỗ trợ học tập như thế nào?',
     answer:
-      'Phương thức và tiến độ thanh toán được trao đổi trực tiếp sau khi hai bên thống nhất phạm vi, thời gian và báo giá. Website chưa hỗ trợ thanh toán trực tuyến.',
+      'Sau khi thống nhất phạm vi, thời hạn và báo giá, Luuiw sẽ trao đổi với bạn về cách thanh toán và các mốc thanh toán.',
+  },
+  {
+    question: 'Rà soát cách viết có mất phí không?',
+    answer:
+      'Công cụ rà soát cách viết, tính GPA, tạo trích dẫn, ước tính thời lượng và dự toán đều miễn phí. Rà soát cách viết tìm các chỗ cần xem lại ngay trên thiết bị. Dịch vụ đối chiếu với nguồn trực tuyến có trang riêng để xem trạng thái nhận đơn.',
+    action: { label: 'Thử rà soát cách viết', path: 'cong-cu/ra-soat-van-ban/' },
   },
 ]

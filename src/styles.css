@@ -269,6 +269,7 @@ h3 { font-size: 1.22rem; letter-spacing: -.025em; }
 .faq-list summary::-webkit-details-marker { display: none; }
 .faq-list details[open] svg { transform: rotate(180deg); }
 .faq-list p { padding-bottom: 14px; }
+.faq-action { display: flex; align-items: center; gap: 6px; width: fit-content; margin-top: 6px; color: var(--green-strong); font-weight: 700; text-underline-offset: 3px; }
 .closing-panel { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: clamp(22px, 4vw, 45px); background: #e7efdb; border: 1px solid #d1ddc7; border-radius: 14px; }
 .closing-panel p { color: var(--muted); margin-top: 8px; }
 .closing-actions { display: flex; flex-wrap: wrap; gap: 8px; flex: 0 1 auto; }
