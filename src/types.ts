@@ -15,7 +15,7 @@ export interface Service {
   deliverables: string[]
   requirements: string[]
   turnaround: string
-  price: string
+  preparationGuide: string
   keywords: string[]
   icon: IconName
 }
@@ -35,6 +35,7 @@ export interface PortfolioItem {
   description: string
   tags: string[]
   kind: PortfolioKind
+  download?: { file: string; format: 'DOCX' | 'PPTX' | 'XLSX' }
 }
 
 export type IconName =

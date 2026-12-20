@@ -3,6 +3,7 @@ import type { PortfolioItem } from '../types'
 export const portfolioItems: PortfolioItem[] = [
   {
     id: 'word-report',
+    download: { file: 'bao-cao-nghien-cuu-luuiw.docx', format: 'DOCX' },
     title: 'Báo cáo nghiên cứu',
     category: 'Tài liệu học thuật',
     description:
@@ -12,6 +13,7 @@ export const portfolioItems: PortfolioItem[] = [
   },
   {
     id: 'research-slides',
+    download: { file: 'slide-nghien-cuu-luuiw.pptx', format: 'PPTX' },
     title: 'Slide thuyết trình nghiên cứu',
     category: 'Trình bày',
     description:
@@ -48,6 +50,7 @@ export const portfolioItems: PortfolioItem[] = [
   },
   {
     id: 'excel-analysis',
+    download: { file: 'phan-tich-khao-sat-luuiw.xlsx', format: 'XLSX' },
     title: 'Bảng phân tích Excel',
     category: 'Dữ liệu',
     description:

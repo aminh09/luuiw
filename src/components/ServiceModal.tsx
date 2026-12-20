@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { getEstimate } from '../config/estimates'
 import { portfolioItems } from '../config/portfolio'
 import { siteHref } from '../lib/siteRoutes'
 import type { Service } from '../types'
@@ -53,6 +54,7 @@ export function ServiceModal({ service, onClose, onSelect, standalone = false }:
   }, [onClose, standalone])
 
   const sample = portfolioItems.find((item) => item.id === sampleByGroup[service.group])
+  const Heading = standalone ? 'h2' : 'h3'
   const content = (
     <>
       <div className="detail-heading">
@@ -63,17 +65,22 @@ export function ServiceModal({ service, onClose, onSelect, standalone = false }:
       </div>
       <div className="modal-columns">
         <div>
-          <h3>Bạn sẽ nhận được</h3>
+          <Heading>Bạn sẽ nhận được</Heading>
           <ul className="check-list">{service.deliverables.map((item) => <li key={item}><Icon name="check" size={17} /> {item}</li>)}</ul>
         </div>
         <div>
-          <h3>Bạn cần chuẩn bị</h3>
+          <Heading>Bạn cần chuẩn bị</Heading>
           <ul className="check-list">{service.requirements.map((item) => <li key={item}><Icon name="arrow-right" size={17} /> {item}</li>)}</ul>
         </div>
       </div>
+      {standalone && <section className="service-preparation"><h2>Gửi thông tin gì để Luuiw xem đề bài?</h2><p>{service.preparationGuide}</p></section>}
       <div className="modal-meta">
         <div><span>Thời gian tham khảo</span><strong>{service.turnaround}</strong></div>
-        <div><span>Chi phí</span><strong>{service.price}</strong></div>
+        <div>
+          <span>Dự toán cho một yêu cầu tiêu chuẩn</span>
+          <strong>{getEstimate(service.group).priceRange}</strong>
+          <span>Báo giá sau khi xem tài liệu và thời hạn.</span>
+        </div>
       </div>
       {standalone && sample && (
         <a className="related-sample" href={siteHref('bai-mau/' + sample.id + '/')}>
@@ -82,13 +89,14 @@ export function ServiceModal({ service, onClose, onSelect, standalone = false }:
       )}
       <div className="modal-actions">
         <button className="button button--primary" onClick={() => onSelect(service)} type="button">Đăng ký dịch vụ <Icon name="arrow-right" size={18} /></button>
+        {standalone && <a className="button button--ghost" href={siteHref('cong-cu/du-toan/?dich-vu=' + service.id)}>Tính dự toán</a>}
         {!standalone && <a className="button button--ghost" href={siteHref('dich-vu/' + service.id + '/')} onClick={onClose}>Mở trang dịch vụ</a>}
       </div>
     </>
   )
 
   if (standalone) {
-    return <section className="section"><div className="container narrow"><a className="back-link" href={siteHref('#dich-vu')}><Icon name="arrow-right" size={17} /> Danh mục dịch vụ</a><article className="detail-card">{content}</article></div></section>
+    return <section className="section"><div className="container narrow"><a className="back-link" href={siteHref('dich-vu/')}><Icon name="arrow-right" size={17} /> Danh mục dịch vụ</a><article className="detail-card">{content}</article></div></section>
   }
 
   return (

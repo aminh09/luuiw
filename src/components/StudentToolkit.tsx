@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from 'react'
+import { getEstimate } from '../config/estimates'
 import { services } from '../config/services'
 import { studyTools, type StudyToolTab } from '../config/studyTools'
 import { citationUrl, formatCitation, type CitationFormat, type SourceType } from '../lib/citations'
@@ -161,51 +162,16 @@ export function StudentToolkit({ initialTab = 'plagiarism', dedicated = false, o
   }, [speechText])
 
   // ==================== TOOL 5: COST & TIME ESTIMATOR ====================
-  const [selectedServiceId, setSelectedServiceId] = useState(DEFAULT_SERVICE.id)
+  const [selectedServiceId, setSelectedServiceId] = useState(() => {
+    const id = initialTab === 'estimator' ? new URLSearchParams(window.location.search).get('dich-vu') : null
+    return services.find((service) => service.id === id)?.id ?? DEFAULT_SERVICE.id
+  })
   const [complexity, setComplexity] = useState<'basic' | 'standard' | 'advanced'>('standard')
   const [urgency, setUrgency] = useState<'normal' | 'rush'>('normal')
 
   const estimatedOutcome = useMemo(() => {
     const svc: Service = services.find((s) => s.id === selectedServiceId) ?? DEFAULT_SERVICE
-    let baseMin = 150
-    let baseMax = 350
-    let days = 4
-
-    if (svc.group === 'Lập trình' || svc.group === 'Dữ liệu') {
-      baseMin = 250
-      baseMax = 600
-      days = 5
-    } else if (svc.group === 'Mô hình hệ thống') {
-      baseMin = 200
-      baseMax = 450
-      days = 3
-    } else if (svc.group === 'Học thuật') {
-      baseMin = 200
-      baseMax = 500
-      days = 4
-    } else if (svc.group === 'Trình bày' || svc.group === 'Nghề nghiệp') {
-      baseMin = 120
-      baseMax = 300
-      days = 3
-    }
-
-    if (complexity === 'basic') {
-      baseMin = Math.round(baseMin * 0.8)
-      baseMax = Math.round(baseMax * 0.8)
-      days = Math.max(2, days - 1)
-    } else if (complexity === 'advanced') {
-      baseMin = Math.round(baseMin * 1.5)
-      baseMax = Math.round(baseMax * 1.6)
-      days = days + 2
-    }
-
-    if (urgency === 'rush') {
-      baseMin = Math.round(baseMin * 1.3)
-      baseMax = Math.round(baseMax * 1.35)
-      days = Math.max(1, Math.round(days / 2))
-    }
-
-    const priceRange = `${baseMin}.000đ – ${baseMax}.000đ`
+    const { priceRange, days } = getEstimate(svc.group, complexity, urgency)
     const timeText = urgency === 'rush' ? `${days} ngày (Hỏa tốc)` : `${days}–${days + 2} ngày (Tiêu chuẩn)`
 
     return { service: svc, priceRange, timeText, days }

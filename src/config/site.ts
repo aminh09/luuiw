@@ -1,3 +1,5 @@
+import { contactEmail } from './policies'
+
 export interface SocialLink {
   label: string
   url: string
@@ -11,7 +13,7 @@ const isProductionHost = typeof window !== 'undefined' && window.location.origin
 export const siteConfig = {
   brand: 'Luuiw',
   owner: 'Anh Minh',
-  email: 'le1420445@gmail.com',
+  email: contactEmail,
   responseHours: '8:00–24:00',
   githubUrl: 'https://github.com/aminh09',
   repositoryName: 'luuiw',

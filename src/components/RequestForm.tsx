@@ -315,7 +315,7 @@ export function RequestForm({
 
           <div className="consent-field">
             <input {...getErrorProps('consent')} checked={data.consent} id="consent" onChange={(event) => setField('consent', event.target.checked)} type="checkbox" />
-            <label htmlFor="consent">Tôi đồng ý với <a href={siteHref('#/privacy')} rel="noopener noreferrer" target="_blank">chính sách quyền riêng tư</a> và cho phép Luuiw liên hệ về yêu cầu này.</label>
+            <label htmlFor="consent">Tôi đồng ý với <a href={siteHref('privacy/')} rel="noopener noreferrer" target="_blank">chính sách quyền riêng tư</a> và cho phép Luuiw liên hệ về yêu cầu này.</label>
           </div>
           {errors.consent && <span className="field-error consent-error" id="consent-error">{errors.consent}</span>}
           </fieldset>

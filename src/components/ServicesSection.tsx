@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { serviceGroups, services } from '../config/services'
+import { getEstimate } from '../config/estimates'
 import type { Service } from '../types'
 import { Icon } from './Icon'
 import { SectionHeading } from './SectionHeading'
@@ -8,6 +9,7 @@ import { siteHref } from '../lib/siteRoutes'
 interface ServicesSectionProps {
   onOpenDetails: (service: Service) => void
   onSelect: (service: Service) => void
+  standalone?: boolean
 }
 
 function normalizeText(value: string) {
@@ -22,6 +24,7 @@ function normalizeText(value: string) {
 export function ServicesSection({
   onOpenDetails,
   onSelect,
+  standalone = false,
 }: ServicesSectionProps) {
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState('Tất cả')
@@ -47,8 +50,9 @@ export function ServicesSection({
       <div className="container">
         <SectionHeading
           description="Xem nội dung bàn giao, tài liệu cần chuẩn bị và thời gian dự kiến của từng dịch vụ."
-          eyebrow="Dịch vụ"
-          title="Bạn cần hỗ trợ phần nào?"
+          eyebrow="Hỗ trợ học tập"
+          title={standalone ? 'Danh mục dịch vụ' : 'Bạn cần hỗ trợ phần nào?'}
+          level={standalone ? 'h1' : 'h2'}
         />
 
         {/* Category Pills Bar (Quick 1-click filter) */}
@@ -128,7 +132,7 @@ export function ServicesSection({
                   <Icon name="clock" size={16} />
                   <span>{service.turnaround}</span>
                 </div>
-                <div className="service-price">{service.price}</div>
+                <div className="service-price">Dự toán {getEstimate(service.group).priceRange} / yêu cầu</div>
                 <div className="service-actions">
                   <button
                     className="button button--small button--primary"

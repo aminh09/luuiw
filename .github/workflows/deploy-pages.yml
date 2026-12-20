@@ -38,6 +38,7 @@ jobs:
 
       - name: Build website
         env:
+          LUUIW_SITE_BASE: /luuiw/
           VITE_APPS_SCRIPT_URL: ${{ vars.VITE_APPS_SCRIPT_URL }}
         run: npm run build
 

@@ -4,6 +4,7 @@ interface SectionHeadingProps {
   description: string
   badge?: string
   align?: 'left' | 'center'
+  level?: 'h1' | 'h2'
 }
 
 export function SectionHeading({
@@ -12,6 +13,7 @@ export function SectionHeading({
   description,
   badge,
   align = 'left',
+  level: Heading = 'h2',
 }: SectionHeadingProps) {
   return (
     <div className={`section-heading section-heading--${align}`}>
@@ -19,7 +21,7 @@ export function SectionHeading({
         <p className="eyebrow">{eyebrow}</p>
         {badge && <span className="section-badge">{badge}</span>}
       </div>
-      <h2>{title}</h2>
+      <Heading>{title}</Heading>
       <p>{description}</p>
     </div>
   )

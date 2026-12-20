@@ -37,8 +37,8 @@ export function Footer() {
           <h2>Thông tin</h2>
           <ul className="footer-links footer-links--plain">
             <li>Phản hồi: {siteConfig.responseHours}</li>
-            <li><a href={siteHref('#/privacy')}>Chính sách quyền riêng tư</a></li>
-            <li><a href={siteHref('#/terms')}>Điều khoản dịch vụ</a></li>
+            <li><a href={siteHref('privacy/')}>Chính sách quyền riêng tư</a></li>
+            <li><a href={siteHref('terms/')}>Điều khoản dịch vụ</a></li>
           </ul>
         </div>
       </div>

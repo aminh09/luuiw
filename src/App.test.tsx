@@ -47,14 +47,23 @@ describe('App', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('mở khu vực chính sách quyền riêng tư', async () => {
-    const user = userEvent.setup()
+  it.each([
+    ['/privacy', 'Chính sách quyền riêng tư'],
+    ['/#/privacy', 'Chính sách quyền riêng tư'],
+    ['/terms/', 'Điều khoản dịch vụ'],
+  ])('mở nội dung pháp lý tại %s', (path, name) => {
+    window.history.replaceState(null, '', path)
     render(<App />)
+    expect(screen.getByRole('heading', { level: 1, name })).toBeInTheDocument()
+    expect(document.title).toContain(name)
+  })
 
-    await user.click(screen.getByRole('link', { name: 'Chính sách quyền riêng tư' }))
-    expect(
-      await screen.findByRole('heading', { name: 'Chính sách quyền riêng tư' }),
-    ).toBeInTheDocument()
+  it('mở danh mục dịch vụ bằng đường dẫn riêng', () => {
+    window.history.replaceState(null, '', '/dich-vu/')
+    render(<App />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Danh mục dịch vụ' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Chính sách quyền riêng tư' })).toHaveAttribute('href', '/privacy/')
+    expect(screen.getByText('13 dịch vụ phù hợp')).toBeInTheDocument()
   })
 
   it('chọn dịch vụ vào form và dùng fallback khi Apps Script chưa cấu hình', async () => {
@@ -114,6 +123,14 @@ describe('App', () => {
     render(<App />)
     expect(screen.getByRole('heading', { name: 'Công thức mẫu' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Tải bản văn bản/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Tải tệp XLSX' })).toHaveAttribute('href', '/tai-lieu/phan-tich-khao-sat-luuiw.xlsx')
+  })
+
+  it('tính dự toán với dịch vụ chọn từ trang chi tiết', () => {
+    window.history.replaceState(null, '', '/cong-cu/du-toan/?dich-vu=slide-thuyet-trinh')
+    render(<App />)
+    expect(screen.getByLabelText(/Dịch vụ mong muốn/)).toHaveValue('slide-thuyet-trinh')
+    expect(screen.getByText('120.000đ – 300.000đ')).toBeInTheDocument()
   })
 
   it('mở menu và đóng bảng liên hệ bằng Escape', async () => {

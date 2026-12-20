@@ -31,7 +31,7 @@ export function PortfolioSection({ library = false, sample }: { library?: boolea
   const visibleItems = library
     ? portfolioItems.filter((item) => (!category || item.category === category) &&
       normalizeSearch([item.title, item.description, ...item.tags].join(' ')).includes(search))
-    : portfolioItems.slice(0, 3)
+    : portfolioItems.filter((item) => item.download)
 
   if (sample) {
     return (
@@ -45,8 +45,10 @@ export function PortfolioSection({ library = false, sample }: { library?: boolea
             <div className="sample-sections">
               {sampleContent[sample.id]?.map(({ heading, text }) => <section key={heading}><h2>{heading}</h2><p>{text}</p></section>)}
             </div>
+            {sample.download && <p className="sample-download-note">Tệp chỉnh sửa được, dùng dữ liệu giả lập để minh họa.</p>}
             <div className="modal-actions">
-              <button className="button button--primary" onClick={() => downloadSample(sample)} type="button">Tải bản văn bản (.md)</button>
+              {sample.download && <a className="button button--primary" download href={siteHref('tai-lieu/' + sample.download.file)}>Tải tệp {sample.download.format}</a>}
+              <button className={sample.download ? 'button button--ghost' : 'button button--primary'} onClick={() => downloadSample(sample)} type="button">Tải bản văn bản (.md)</button>
               <button className="button button--ghost" onClick={() => window.print()} type="button">In hoặc lưu PDF</button>
               <a className="button button--ghost" href={siteHref('#gui-yeu-cau')}>Đăng ký hỗ trợ</a>
             </div>
@@ -90,7 +92,7 @@ export function PortfolioSection({ library = false, sample }: { library?: boolea
                   <p className="sample-category">{item.category}</p>
                   <h3>{item.title}</h3>
                   <p className="portfolio-description">{item.description}</p>
-                  <span className="sample-link">Xem mẫu <Icon name="arrow-right" size={17} /></span>
+                  <span className="sample-link">{item.download ? 'Xem mẫu và tải ' + item.download.format : 'Xem mẫu'} <Icon name="arrow-right" size={17} /></span>
                 </div>
               </a>
             </article>

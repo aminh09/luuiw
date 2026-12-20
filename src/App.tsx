@@ -14,6 +14,7 @@ import { ServicesSection } from './components/ServicesSection'
 import { SimilarityCheck } from './components/SimilarityCheck'
 import { StudentToolkit } from './components/StudentToolkit'
 import { portfolioItems } from './config/portfolio'
+import { policies } from './config/policies'
 import { services } from './config/services'
 import { studyTools } from './config/studyTools'
 import { getSiteRoute, siteHref } from './lib/siteRoutes'
@@ -35,6 +36,7 @@ function App() {
   const studyTool = studyTools.find(({ slug }) => route === '#/cong-cu/' + slug)
   const isTools = Boolean(studyTool) || ['#cong-cu', '#dao-van', '#gpa', '#/cong-cu'].includes(route)
   const isLibrary = route === '#/bai-mau'
+  const isCatalog = route === '#/dich-vu'
   const isSimilarity = route === '#/kiem-tra-tuong-dong'
   const policy = route === '#/privacy' ? 'privacy' : route === '#/terms' ? 'terms' : null
   const serviceParam = new URLSearchParams(hash.split('?')[1]).get('dich-vu')
@@ -63,9 +65,10 @@ function App() {
   }, [route])
 
   useEffect(() => {
-    const title = service?.name ?? sample?.title ?? studyTool?.title ?? (isRequest ? 'Đăng ký dịch vụ' : isTools ? 'Công cụ học tập' : isLibrary ? 'Thư viện bài mẫu' : isSimilarity ? 'Kiểm tra tương đồng' : null)
+    const title = service?.name ?? sample?.title ?? studyTool?.title ?? (policy ? policies[policy].title : null) ??
+      (isRequest ? 'Đăng ký dịch vụ' : isTools ? 'Công cụ học tập' : isLibrary ? 'Thư viện bài mẫu' : isCatalog ? 'Danh mục dịch vụ' : isSimilarity ? 'Kiểm tra tương đồng' : null)
     document.title = title ? title + ' | Luuiw Student Lab' : homeTitle
-  }, [service, sample, studyTool, isRequest, isTools, isLibrary, isSimilarity])
+  }, [service, sample, studyTool, policy, isRequest, isTools, isLibrary, isCatalog, isSimilarity])
 
   const selectService = (nextService: Service) => {
     const target = '#gui-yeu-cau?dich-vu=' + nextService.id
@@ -112,6 +115,8 @@ function App() {
           <PortfolioSection sample={sample} />
         ) : isLibrary ? (
           <PortfolioSection library />
+        ) : isCatalog ? (
+          <ServicesSection onOpenDetails={setActiveService} onSelect={selectService} standalone />
         ) : (
           <>
             <Hero />

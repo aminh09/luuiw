@@ -3,7 +3,7 @@ import { Icon } from './Icon'
 import { siteHref } from '../lib/siteRoutes'
 
 const navItems = [
-  { label: 'Dịch vụ', href: '#dich-vu', matches: (route: string) => route.startsWith('#/dich-vu/') },
+  { label: 'Dịch vụ', href: 'dich-vu/', matches: (route: string) => route === '#/dich-vu' || route === '#dich-vu' || route.startsWith('#/dich-vu/') },
   { label: 'Bài mẫu', href: 'bai-mau/', matches: (route: string) => route.startsWith('#/bai-mau') || route === '#san-pham' },
   { label: 'Công cụ học tập', href: 'cong-cu/', matches: (route: string) => route.startsWith('#/cong-cu') || ['#cong-cu', '#gpa', '#dao-van'].includes(route) },
   { label: 'Liên hệ', href: '#lien-he', matches: () => false },
