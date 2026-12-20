@@ -320,33 +320,26 @@ h3 { font-size: 1.22rem; letter-spacing: -.025em; }
 .toolkit-main-panel, .toolkit-sidebar-panel { min-width: 0; overflow-wrap: anywhere; }
 .toolkit-panel-header { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 9px; margin-bottom: 14px; }
 .toolkit-panel-header p, .toolkit-footnote { color: var(--muted); margin-top: 5px; font-size: .88rem; }
-.panel-actions-row, .plagiarism-config-row, .selector-group { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
-.plagiarism-config-row, .citation-format-selector { margin-bottom: 12px; }
-.flagged-findings-box, .clean-findings-box { padding: 11px; margin-top: 11px; background: #f1f6ef; border: 1px solid var(--border); border-radius: 8px; }
-.findings-header h4, .clean-findings-box h4 { display: flex; align-items: center; gap: 7px; }
-.findings-header small { color: var(--muted); }
-.findings-list, .criteria-checklist, .radio-group-cool, .estimator-controls { display: grid; gap: 8px; margin-top: 9px; }
-.finding-item { width: 100%; padding: 9px; border: 1px solid var(--border); border-radius: 6px; color: var(--ink); background: #fff; text-align: left; }
-.finding-item.is-selected { border-color: #82a18c; background: #e3eee3; }
-.finding-header-line, .criterion-item { display: flex; gap: 7px; align-items: start; }
-.finding-header-line { flex-wrap: wrap; }
-.risk-indicator { color: var(--green); font-size: .81rem; font-weight: 720; }
-.flag-reason-snippet, .finding-original-text, .paraphrase-option p, .ready-desc, .assistant-heading small { font-size: .86rem; color: var(--muted); }
+.selector-group, .review-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.citation-format-selector { margin-bottom: 12px; }
+.radio-group-cool, .estimator-controls { display: grid; gap: 8px; margin-top: 9px; }
+.writing-review h2 { font-size: 1.35rem; }
+.review-actions { margin-block: 9px; }
+.review-summary, .review-location { color: var(--green-strong); font-size: .88rem; font-weight: 720; }
+.review-sidebar h2 { margin-bottom: 7px; }
+.review-findings { display: grid; gap: 9px; list-style: none; padding: 0; margin: 9px 0; }
+.review-findings li { min-width: 0; padding: 11px; border: 1px solid var(--border); border-radius: 7px; background: #fff; }
+.review-findings h3 { margin: 3px 0 6px; font-size: 1rem; }
+.review-findings blockquote { margin: 0 0 7px; padding-inline-start: 9px; border-inline-start: 2px solid #91ac98; white-space: pre-wrap; }
+.review-findings p:not(.review-location) { font-size: .91rem; color: var(--muted); }
+.review-findings .review-actions { margin-bottom: 0; }
 .plagiarism-result-card, .gpa-result-card, .citation-result-card, .speech-result-card, .estimator-result-card { padding: clamp(13px, 2vw, 20px); background: #f1f5ed; border: 1px solid var(--border); border-radius: 9px; }
 .result-label { display: block; margin-bottom: 6px; color: var(--green); font-size: .78rem; font-weight: 790; letter-spacing: .035em; text-transform: uppercase; }
-.plagiarism-score-row, .gpa-meta-item, .speech-stat-row { display: flex; justify-content: space-between; gap: 9px; align-items: start; }
-.plagiarism-score-row { justify-content: start; gap: 21px; }
-.score-block { display: grid; }
-.score-num, .gpa-big-number, .speech-big-time, .estimator-price { color: var(--green-strong); font-size: clamp(1.7rem, 3.3vw, 2.7rem); font-weight: 790; letter-spacing: -.04em; line-height: 1.1; }
+.gpa-meta-item, .speech-stat-row { display: flex; justify-content: space-between; gap: 9px; align-items: start; }
+.gpa-big-number, .speech-big-time, .estimator-price { color: var(--green-strong); font-size: clamp(1.7rem, 3.3vw, 2.7rem); font-weight: 790; letter-spacing: -.04em; line-height: 1.1; }
 .speech-big-time small { font-size: .9rem; }
-.paraphrase-assistant, .citation-output-box, .estimator-summary { margin-block: 11px; padding: 10px; border: 1px solid var(--border); border-radius: 7px; background: #fff; }
-.paraphrase-option { padding-block: 8px; border-top: 1px solid var(--border); }
-.paraphrase-option .button { margin-top: 7px; }
-.assistant-heading small, .criterion-item small { display: block; }
-.option-title { font-size: .88rem; font-weight: 710; }
-.ready-scan-card { display: grid; gap: 8px; }
-.ready-badge, .estimator-time { display: inline-flex; align-items: center; gap: 7px; margin-block: 7px; color: var(--green-strong); font-size: .86rem; font-weight: 700; }
-.ready-cta-box { display: grid; gap: 6px; }
+.citation-output-box, .estimator-summary { margin-block: 11px; padding: 10px; border: 1px solid var(--border); border-radius: 7px; background: #fff; }
+.estimator-time { display: inline-flex; align-items: center; gap: 7px; margin-block: 7px; color: var(--green-strong); font-size: .86rem; font-weight: 700; }
 .gpa-table-wrapper { max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 7px; }
 .gpa-scroll-note { color: var(--muted); font-size: .81rem; margin-bottom: 5px; }
 .gpa-table { width: 100%; min-width: 595px; border-collapse: collapse; }

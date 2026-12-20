@@ -15,7 +15,8 @@ Website Luuiw Student Lab hỗ trợ học tập và sản phẩm số cho sinh 
 - Widget liên hệ Zalo, Messenger, Facebook, Instagram và email.
 - Chính sách quyền riêng tư, điều khoản và nội dung học thuật có trách nhiệm.
 - Responsive, keyboard-friendly và hỗ trợ reduced motion.
-- Bộ 5 công cụ miễn phí: rà soát cách diễn đạt nội bộ (không đo tỷ lệ đạo văn), tính GPA, tạo nháp trích dẫn, ước tính thuyết trình và chi phí.
+- Bộ 5 công cụ miễn phí gồm rà soát cách viết, tính GPA, tạo nháp trích dẫn, ước tính thuyết trình và dự toán chi phí.
+- [Rà soát cách viết](https://luuiw.vercel.app/cong-cu/ra-soat-van-ban/) đọc Word, PDF có lớp chữ, TXT hoặc văn bản dán. Công cụ xử lý trên thiết bị và gợi ý theo bốn nhóm gồm dẫn nguồn, diễn đạt, lặp ý và trình bày.
 - GitHub Actions triển khai GitHub Pages; có `vercel.json` để hỗ trợ triển khai trên Vercel.
 - Lưu bản nháp form tại trình duyệt, có nút xóa nội dung và bản nháp.
 

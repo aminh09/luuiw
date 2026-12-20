@@ -103,7 +103,7 @@ function App() {
             selectedService={linkedService ?? selectedService}
           />
         ) : isTools ? (
-          <StudentToolkit key={route} initialTab={studyTool?.tab ?? (route === '#gpa' ? 'gpa' : 'plagiarism')} onApplyServiceEstimator={applyEstimate} />
+          <StudentToolkit key={route} dedicated={Boolean(studyTool) || route === '#gpa'} initialTab={studyTool?.tab ?? (route === '#gpa' ? 'gpa' : 'plagiarism')} onApplyServiceEstimator={applyEstimate} />
         ) : isSimilarity ? (
           <SimilarityCheck />
         ) : service ? (

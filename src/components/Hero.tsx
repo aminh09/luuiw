@@ -19,6 +19,7 @@ export function Hero() {
           </div>
           <div className="hero-contact">
             <a href={siteConfig.zaloUrl} rel="noopener noreferrer" target="_blank"><Icon name="message" size={17} /> Nhắn Zalo <Icon name="external" size={14} /></a>
+            <a href={siteHref('cong-cu/ra-soat-van-ban/')}><Icon name="scan" size={17} /> Rà soát cách viết miễn phí</a>
             <span><Icon name="clock" size={16} /> Phản hồi {siteConfig.responseHours}</span>
           </div>
         </div>

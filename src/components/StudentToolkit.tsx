@@ -5,9 +5,11 @@ import { citationUrl, formatCitation, type CitationFormat, type SourceType } fro
 import { siteHref } from '../lib/siteRoutes'
 import type { Service } from '../types'
 import { Icon } from './Icon'
+import { WritingReview } from './WritingReview'
 
 interface StudentToolkitProps {
   initialTab?: StudyToolTab
+  dedicated?: boolean
   onApplyServiceEstimator?: (service: Service, budget: string, deadlineDays: number) => void
 }
 
@@ -17,16 +19,6 @@ interface CourseItem {
   credits: number
   gradeLetter: string
   score10: string
-}
-
-interface FlaggedSentence {
-  id: string
-  offset: number
-  original: string
-  risk: 'high' | 'medium' | 'low'
-  reason: string
-  suggestionA: string
-  suggestionB: string
 }
 
 const GRADE_POINTS: Record<string, number> = {
@@ -50,173 +42,10 @@ const DEFAULT_COURSES: CourseItem[] = [
 
 const DEFAULT_SERVICE: Service = services[0] as Service
 
-const SAMPLE_PLAGIARISM_TEXT =
-  'Trong bối cảnh nền kinh tế thị trường định hướng xã hội chủ nghĩa và hội nhập quốc tế ngày càng sâu rộng, ' +
-  'việc ứng dụng công nghệ thông tin và chuyển đổi số đã trở thành yêu cầu cấp thiết đối với mọi tổ chức, doanh nghiệp. ' +
-  'Theo nhiều báo cáo gần đây, tỷ lệ số hóa dữ liệu giúp tối ưu hóa từ 30% đến 45% thời gian xử lý thủ tục hành chính. ' +
-  'Để đạt được mục tiêu nêu trên, các đơn vị cần xây dựng lộ trình nâng cấp hạ tầng mạng đồng bộ và đào tạo nguồn nhân lực chất lượng cao. ' +
-  'Nghiên cứu này tập trung phân tích thực trạng triển khai phần mềm quản lý công việc và đề xuất các giải pháp nâng cao hiệu quả vận hành.'
-
-// ==================== TOOL 1: LOCAL WRITING REVIEW ====================
-const CLICHE_PATTERNS: Array<{
-  regex: RegExp
-  risk: 'high' | 'medium'
-  reason: string
-  suggestA: (s: string) => string
-  suggestB: (s: string) => string
-}> = [
-  {
-    regex: /(trong bối cảnh|kinh tế thị trường|định hướng xã hội chủ nghĩa|hội nhập quốc tế ngày càng sâu rộng|hội nhập kinh tế quốc tế)/i,
-    risk: 'high',
-    reason: 'Mẫu diễn đạt khái quát, nên làm rõ bối cảnh riêng của đề tài. Không thể kết luận trùng lặp khi chưa đối chiếu với nguồn.',
-    suggestA: (s) =>
-      s.replace(
-        /^(Trong bối cảnh[^,]+,\s*)/i,
-        'Xét trong phạm vi nghiên cứu này, '
-      ).replace(/ngày càng sâu rộng/i, 'một cách toàn diện'),
-    suggestB: (s) =>
-      `${s} [Làm rõ bối cảnh cụ thể và nguồn đã kiểm chứng.]`, 
-  },
-  {
-    regex: /(ngày càng phát triển|đóng vai trò quan trọng|đóng vai trò then chốt|không ngừng nâng cao|không thể thiếu)/i,
-    risk: 'medium',
-    reason: 'Cụm từ mang tính khẩu hiệu định tính chung chung, nên thay bằng số liệu hoặc nhận định có dẫn chứng học thuật cụ thể.',
-    suggestA: (s) =>
-      s.replace(/đóng vai trò quan trọng/i, 'có vai trò trong')
-       .replace(/ngày càng phát triển/i, 'đang có sự thay đổi')
-       .replace(/không ngừng nâng cao/i, 'liên tục tối ưu hóa'),
-    suggestB: (s) =>
-      `${s} [Bổ sung chỉ số đo lường hoặc căn cứ nếu có.]`, 
-  },
-  {
-    regex: /(để đạt được mục tiêu nêu trên|cần phải có những giải pháp|cần xây dựng lộ trình|triển khai đồng bộ)/i,
-    risk: 'medium',
-    reason: 'Cụm liên kết giải pháp mang tính công thức quen thuộc, nên đi thẳng vào hành động và phân loại nhóm biện pháp cụ thể.',
-    suggestA: (s) =>
-      s.replace(/để đạt được mục tiêu nêu trên,\s*/i, 'Nhằm hiện thực hóa định hướng chiến lược, ')
-       .replace(/cần phải có những giải pháp/i, 'các đơn vị cần ưu tiên ba nhóm biện pháp then chốt'),
-    suggestB: (s) =>
-      `${s} [Liệt kê các bước triển khai và điều kiện áp dụng.]`, 
-  },
-  {
-    regex: /(thực tiễn cho thấy|thực tiễn đã chứng minh|nghiên cứu này nhằm mục đích)/i,
-    risk: 'medium',
-    reason: 'Khẳng định chủ quan thiếu chứng cứ thực nghiệm hoặc cấu trúc câu nghiên cứu rập khuôn cần chuẩn hóa.',
-    suggestA: (s) =>
-      s.replace(/thực tiễn cho thấy( rằng)?/i, 'Thông tin cần kiểm chứng cho thấy')
-       .replace(/nghiên cứu này nhằm mục đích/i, 'Mục tiêu trọng tâm của nghiên cứu là'),
-    suggestB: (s) =>
-      `${s} [Bổ sung dữ liệu hoặc tài liệu có thật.]`, 
-  },
-]
-
-const STATS_REGEX = /\d+(?:[.,]\d+)?\s*(?:%|phần trăm|triệu|tỷ|nghìn|ngàn|usd|vnd|đồng)(?=$|[\s,.;:!?])/i
-const CITATION_REGEX = /\([^()\n]{2,80}[,\s]\s*(?:19|20)\d{2}[a-z]?\)|\[\d+\]|https?:\/\/\S+/i
-
-export function StudentToolkit({ initialTab = 'plagiarism', onApplyServiceEstimator }: StudentToolkitProps) {
+export function StudentToolkit({ initialTab = 'plagiarism', dedicated = false, onApplyServiceEstimator }: StudentToolkitProps) {
   const [activeTab, setActiveTab] = useState<StudyToolTab>(initialTab)
   const activeTool = studyTools.find(({ tab }) => tab === activeTab)
   const baseId = useId()
-
-  // ==================== TOOL 1: LOCAL WRITING REVIEW ====================
-  // Default is completely EMPTY - no fake pre-populated text or canned results!
-  const [plagiarismText, setPlagiarismText] = useState('')
-  const [scanResult, setScanResult] = useState<{
-    scanned: boolean
-    wordCount: number
-    flaggedSentences: FlaggedSentence[]
-  } | null>(null)
-
-  const [selectedFlag, setSelectedFlag] = useState<FlaggedSentence | null>(null)
-  const [copiedCleanText, setCopiedCleanText] = useState(false)
-
-  const handleStartScan = () => {
-    const rawText = plagiarismText
-    if (!rawText.trim()) return
-
-    const words = rawText.split(/\s+/).filter(Boolean)
-    const rawSentences = rawText.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.length >= 12)
-    const flagged: FlaggedSentence[] = []
-    let nextOffset = 0
-
-    rawSentences.forEach((sentence, index) => {
-      const offset = rawText.indexOf(sentence, nextOffset)
-      nextOffset = offset + sentence.length
-      let matched = false
-
-      // 1. Check academic clichés
-      for (const rule of CLICHE_PATTERNS) {
-        if (rule.regex.test(sentence)) {
-          flagged.push({
-            id: `flag-cliche-${index}`,
-            original: sentence,
-            offset,
-            risk: rule.risk,
-            reason: rule.reason,
-            suggestionA: rule.suggestA(sentence),
-            suggestionB: rule.suggestB(sentence),
-          })
-          matched = true
-          break
-        }
-      }
-
-      // 2. Check unreferenced stats
-      if (!matched && STATS_REGEX.test(sentence) && !CITATION_REGEX.test(sentence)) {
-        flagged.push({
-          id: `flag-stat-${index}`,
-          original: sentence,
-          offset,
-          risk: 'medium',
-          reason: 'Câu chứa số liệu nhưng chưa thấy trích dẫn trong cùng câu. Cần kiểm tra nguồn và danh mục tài liệu tham khảo.',
-          suggestionA: `${sentence} [Bổ sung nguồn dữ liệu có thể kiểm chứng.]`, 
-          suggestionB: `${sentence} [Cần bổ sung tác giả, năm hoặc URL nguồn có thật]`, 
-        })
-        matched = true
-      }
-
-      // 3. Check overly long sentences
-      if (!matched && sentence.split(/\s+/).length > 40) {
-        flagged.push({
-          id: `flag-long-${index}`,
-          original: sentence,
-          offset,
-          risk: 'medium',
-          reason: 'Câu quá dài (> 40 từ), có thể khó đọc và cần cân nhắc tách ý; độ dài không chứng minh đạo văn.',
-          suggestionA: `${sentence} [Cân nhắc tách câu thành hai ý độc lập.]`,
-          suggestionB: `${sentence} [Tóm lược nội dung không trực tiếp phục vụ luận điểm.]`,
-        })
-      }
-    })
-
-    // Heuristic local review only: no similarity percentage or external corpus comparison.
-    setScanResult({
-      scanned: true,
-      wordCount: words.length,
-      flaggedSentences: flagged,
-    })
-    setSelectedFlag(flagged[0] ?? null)
-  }
-
-  const handleApplyParaphrase = (flag: FlaggedSentence, replacement: string) => {
-    const updated = plagiarismText.slice(0, flag.offset) + replacement +
-      plagiarismText.slice(flag.offset + flag.original.length)
-    setPlagiarismText(updated)
-
-    // The text changed; the previous findings are stale until the user rescans it.
-    setScanResult(null)
-    setSelectedFlag(null)
-  }
-
-  const handleCopyCleanText = async () => {
-    try {
-      await navigator.clipboard.writeText(plagiarismText)
-      setCopiedCleanText(true)
-      setTimeout(() => setCopiedCleanText(false), 2000)
-    } catch {
-      // Fallback
-    }
-  }
 
   // ==================== TOOL 2: GPA CALCULATOR ====================
   const [courses, setCourses] = useState<CourseItem[]>(DEFAULT_COURSES)
@@ -387,8 +216,8 @@ export function StudentToolkit({ initialTab = 'plagiarism', onApplyServiceEstima
       <div className="container">
         <div className="section-heading">
           <p className="eyebrow"><span className="eyebrow-rule" /> Tiện ích miễn phí</p>
-          <h1>{initialTab === 'plagiarism' ? 'Công cụ học tập' : studyTools.find(({ tab }) => tab === initialTab)?.title}</h1>
-          <p>Rà soát cách viết, tính GPA, tạo trích dẫn, ước tính thời lượng thuyết trình và dự toán chi phí.</p>
+          <h1>{dedicated ? studyTools.find(({ tab }) => tab === initialTab)?.title : 'Công cụ học tập'}</h1>
+          <p>{dedicated ? studyTools.find(({ tab }) => tab === initialTab)?.description : 'Rà soát cách viết, tính GPA, tạo trích dẫn, ước tính thời lượng thuyết trình và dự toán chi phí.'}</p>
           <a className="back-link toolkit-similarity-link" href={siteHref('#/kiem-tra-tuong-dong')}>Kiểm tra tương đồng với nguồn trực tuyến <Icon name="arrow-right" size={18} /></a>
         </div>
 
@@ -445,247 +274,9 @@ export function StudentToolkit({ initialTab = 'plagiarism', onApplyServiceEstima
             <span>Dự toán chi phí & Hạn nộp</span>
           </button>
         </div>
-        {activeTool && <a className="back-link toolkit-similarity-link" href={siteHref('cong-cu/' + activeTool.slug + '/')}>Mở riêng công cụ {activeTool.title.toLowerCase()} <Icon name="arrow-right" size={17} /></a>}
+        {activeTool && activeTool.tab !== 'plagiarism' && (!dedicated || activeTool.tab !== initialTab) && <a className="back-link toolkit-similarity-link" href={siteHref('cong-cu/' + activeTool.slug + '/')}>Mở riêng công cụ {activeTool.title.toLowerCase()} <Icon name="arrow-right" size={17} /></a>}
 
-        {/* ==================== TAB 1: PLAGIARISM CHECKER ==================== */}
-        {activeTab === 'plagiarism' && (
-          <div className="toolkit-card view-fade-in" id="dao-van" role="tabpanel">
-            <div className="toolkit-grid">
-              <div className="toolkit-main-panel">
-                <div className="toolkit-panel-header">
-                  <div>
-                    <h3>Rà soát cách diễn đạt & trích dẫn học thuật</h3>
-                    <p>Phát hiện một số mẫu diễn đạt chung, số liệu cần dẫn nguồn và câu dài; không tra cứu kho luận văn hoặc đo tỷ lệ trùng lặp.</p>
-                  </div>
-                  <div className="panel-actions-row">
-                    <button
-                      className="button button--small button--ghost"
-                      onClick={() => { setPlagiarismText(SAMPLE_PLAGIARISM_TEXT); setScanResult(null); setSelectedFlag(null) }}
-                      title="Nạp một đoạn văn bản mẫu để kiểm tra tính năng"
-                      type="button"
-                    >
-                      Dán văn bản mẫu
-                    </button>
-                    {plagiarismText && (
-                      <button
-                        className="text-button"
-                        onClick={() => {
-                          setPlagiarismText('')
-                          setScanResult(null)
-                          setSelectedFlag(null)
-                        }}
-                        type="button"
-                      >
-                        Xóa nội dung
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="plagiarism-config-row">
-                  <p className="toolkit-footnote">
-                    Chỉ phân tích nội dung bạn nhập ngay trong trình duyệt. Đây không phải công cụ kiểm tra đạo văn, Turnitin hay DoIT.
-                  </p>
-                  <button
-                    className="button button--primary scan-trigger-btn"
-                    disabled={!plagiarismText.trim()}
-                    onClick={handleStartScan}
-                    type="button"
-                  >
-                    <Icon name="scan" size={18} /> Rà soát văn bản
-                  </button>
-                </div>
-
-                <div className="field field--wide">
-                  <div className="label-row">
-                    <label htmlFor={`${baseId}-plag-text`}>Nội dung bài viết cần kiểm tra:</label>
-                    <span>{plagiarismText.trim() ? plagiarismText.trim().split(/\s+/).filter(Boolean).length : 0} từ</span>
-                  </div>
-                  <textarea
-                    id={`${baseId}-plag-text`}
-                    onChange={(e) => { setPlagiarismText(e.target.value); setScanResult(null); setSelectedFlag(null) }}
-                    placeholder="Dán hoặc nhập đoạn văn bản tiểu luận, phần đặt vấn đề, tổng quan tài liệu hoặc bài báo cáo cần rà soát vào đây..."
-                    rows={8}
-                    value={plagiarismText}
-                  />
-                </div>
-
-                {/* Clean State (0 flags) */}
-                {scanResult && scanResult.flaggedSentences.length === 0 && (
-                  <div className="clean-findings-box">
-                    <div className="clean-icon-wrap">
-                      <Icon name="check" size={24} />
-                    </div>
-                    <div>
-                      <h4>Chưa phát hiện dấu hiệu cần rà soát theo bộ quy tắc hiện tại</h4>
-                      <p>Không phát hiện mẫu câu được cấu hình, số liệu cần dẫn nguồn hoặc câu quá dài. Điều này không chứng minh văn bản nguyên bản và không thay thế kiểm tra với nguồn thực tế.</p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Flagged sentences list */}
-                {scanResult && scanResult.flaggedSentences.length > 0 && (
-                  <div className="flagged-findings-box">
-                    <div className="findings-header">
-                      <h4>
-                        <Icon name="alert" size={18} /> Có {scanResult.flaggedSentences.length} câu cần tự rà soát:
-                      </h4>
-                      <small>Nhấp vào từng câu bên dưới để xem phương án viết lại tự động</small>
-                    </div>
-
-                    <div className="findings-list">
-                      {scanResult.flaggedSentences.map((flag) => (
-                        <button
-                          aria-pressed={selectedFlag?.id === flag.id}
-                          className={`finding-item finding--${flag.risk} ${selectedFlag?.id === flag.id ? 'is-selected' : ''}`}
-                          key={flag.id}
-                          onClick={() => setSelectedFlag(flag)}
-                          type="button"
-                        >
-                          <span className="finding-header-line">
-                            <span className="risk-indicator">
-                              {flag.risk === 'high' ? 'Ưu tiên xem lại' : 'Cần rà soát'}
-                            </span>
-                            <span className="flag-reason-snippet">{flag.reason}</span>
-                          </span>
-                          <span className="finding-original-text">"{flag.original}"</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Sidebar result */}
-              <div className="toolkit-sidebar-panel">
-                <div className="plagiarism-result-card">
-                  <span className="result-label">Kết quả rà soát nội dung (nội bộ)</span>
-                  {scanResult ? (
-                    <>
-                      <div className="plagiarism-score-row">
-                        <div className="score-block">
-                          <span className="score-num score-sim">{scanResult.flaggedSentences.length}</span>
-                          <small>Câu nên kiểm tra</small>
-                        </div>
-                        <div className="score-divider" />
-                        <div className="score-block">
-                          <span className="score-num score-orig">{scanResult.wordCount}</span>
-                          <small>Từ đã phân tích</small>
-                        </div>
-                      </div>
-                      <p className="toolkit-footnote">Không có điểm phần trăm tương đồng vì công cụ không đối chiếu cơ sở dữ liệu bên ngoài.</p>
-
-                      {/* Paraphrasing Assistant */}
-                      {selectedFlag ? (
-                        <div className="paraphrase-assistant">
-                          <div className="assistant-heading">
-                            <strong>Trợ lý viết lại (Paraphrase)</strong>
-                            <small>Đây là bản nháp gợi ý; chỗ trong ngoặc vuông cần bạn tự xác minh và hoàn thiện.</small>
-                          </div>
-
-                          <div className="paraphrase-option">
-                            <span className="option-title">Cách 1: Đổi cấu trúc câu & Từ đồng nghĩa</span>
-                            <p>{selectedFlag.suggestionA}</p>
-                            <button
-                              className="button button--small button--secondary"
-                              onClick={() => handleApplyParaphrase(selectedFlag, selectedFlag.suggestionA)}
-                              type="button"
-                            >
-                              Chèn bản nháp vào văn bản
-                            </button>
-                          </div>
-
-                          <div className="paraphrase-option">
-                            <span className="option-title">Cách 2: Tóm lược & Bổ sung trích dẫn</span>
-                            <p>{selectedFlag.suggestionB}</p>
-                            <button
-                              className="button button--small button--secondary"
-                              onClick={() => handleApplyParaphrase(selectedFlag, selectedFlag.suggestionB)}
-                              type="button"
-                            >
-                              Chèn bản nháp vào văn bản
-                            </button>
-                          </div>
-                        </div>
-                      ) : scanResult.flaggedSentences.length > 0 ? (
-                        <div className="assistant-placeholder">
-                          <p>💡 Chọn một câu nghi vấn bên trái để xem phương án viết lại tự động.</p>
-                        </div>
-                      ) : null}
-
-                      <button
-                        className="button button--primary button--full"
-                        onClick={handleCopyCleanText}
-                        style={{ marginTop: '16px' }}
-                        type="button"
-                      >
-                        <Icon name={copiedCleanText ? 'check' : 'copy'} size={18} />
-                        <span>{copiedCleanText ? 'Đã sao chép văn bản vào Clipboard!' : 'Sao chép văn bản đang có'}</span>
-                      </button>
-                    </>
-                  ) : (
-                    <div className="ready-scan-card">
-                      <div className="ready-badge">
-                        <Icon name="shield" size={16} />
-                        <span>Sẵn sàng rà soát</span>
-                      </div>
-                      <h4>Danh sách kiểm tra cách viết</h4>
-                      <p className="ready-desc">
-                        Nhập hoặc dán nội dung bài viết vào khung bên trái và bấm <strong>"Rà soát văn bản"</strong>.
-                      </p>
-
-                      <div className="criteria-checklist">
-                        <div className="criterion-item">
-                          <Icon name="check" size={15} />
-                          <div>
-                            <strong>Quét mẫu câu rập khuôn đại cương</strong>
-                            <small>Nhận diện cấu trúc mở đầu, liên từ sáo rỗng quen thuộc</small>
-                          </div>
-                        </div>
-                        <div className="criterion-item">
-                          <Icon name="check" size={15} />
-                          <div>
-                            <strong>Kiểm tra dẫn chứng số liệu</strong>
-                            <small>Cảnh báo các tỷ lệ %, số lượng định lượng thiếu trích dẫn</small>
-                          </div>
-                        </div>
-                        <div className="criterion-item">
-                          <Icon name="check" size={15} />
-                          <div>
-                            <strong>Gợi ý viết lại (Paraphrase) 1-click</strong>
-                            <small>Cung cấp câu thay thế chuẩn phong cách học thuật</small>
-                          </div>
-                        </div>
-                        <div className="criterion-item">
-                          <Icon name="check" size={15} />
-                          <div>
-                            <strong>Không tính điểm trùng lặp</strong>
-                            <small>Muốn biết tỷ lệ tương đồng cần dùng hệ thống đối chiếu nguồn riêng</small>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="ready-cta-box">
-                        <small>Bạn chưa có văn bản sẵn sàng?</small>
-                        <button
-                          className="button button--small button--ghost button--full"
-                          onClick={() => { setPlagiarismText(SAMPLE_PLAGIARISM_TEXT); setScanResult(null); setSelectedFlag(null) }}
-                          type="button"
-                        >
-                          Dán đoạn văn bản mẫu để kiểm tra thử
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  <p className="toolkit-footnote">
-                    * Công cụ chỉ đối chiếu các biểu thức quy tắc (regex) ở phía trình duyệt, không truy cập cơ sở dữ liệu, không ước tính tỷ lệ tương đồng thực tế.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+        <div hidden={activeTab !== 'plagiarism'}><WritingReview /></div>
 
         {/* ==================== TAB 2: GPA CALCULATOR ==================== */}
         {activeTab === 'gpa' && (
