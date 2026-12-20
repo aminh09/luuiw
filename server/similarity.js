@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto'
-import { DOCUMENT_MAX_BYTES, DOCUMENT_MAX_WORDS, ORDER_RETENTION_DAYS, documentError } from '../src/lib/similarityLimits.ts'
+import { DOCUMENT_MAX_BYTES, DOCUMENT_MAX_WORDS, ORDER_RETENTION_DAYS, documentError } from '../src/lib/similarityLimits.js'
 
 const isToken = (value) => typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)
 const orderKey = (token) => 'order:' + token

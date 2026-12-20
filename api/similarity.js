@@ -12,7 +12,7 @@ const handle = config && createSimilarityService({
 export default async function similarity(request, response) {
   response.setHeader('Cache-Control', 'private, no-store')
   response.setHeader('X-Content-Type-Options', 'nosniff')
-  const action = typeof request.query.action === 'string' ? request.query.action : ''
+  const action = typeof request.query?.action === 'string' ? request.query.action : ''
   if (!handle) {
     if (request.method === 'GET' && !action) return response.status(200).json({ enabled: false })
     return response.status(503).json({ message: 'Luuiw chưa mở nhận đơn kiểm tra tương đồng.' })
@@ -23,7 +23,7 @@ export default async function similarity(request, response) {
     const [status, result] = await handle({
       method: request.method,
       action,
-      event: request.query.event,
+      event: request.query?.event,
       origin: request.headers.origin,
       body,
     })

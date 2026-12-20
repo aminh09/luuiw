@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { siteConfig } from '../config/site'
-import { documentError, DOCUMENT_MAX_BYTES } from '../lib/similarityLimits'
+import { documentError, DOCUMENT_MAX_BYTES } from '../lib/similarityLimits.js'
 import { siteHref } from '../lib/siteRoutes'
 import { Icon } from './Icon'
 

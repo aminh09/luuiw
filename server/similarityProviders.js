@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto'
-import { ORDER_RETENTION_DAYS } from '../src/lib/similarityLimits.ts'
+import { ORDER_RETENTION_DAYS } from '../src/lib/similarityLimits.js'
 
 const ttl = ORDER_RETENTION_DAYS * 86_400
 const checkoutOrigin = 'https://pay.payos.vn'
